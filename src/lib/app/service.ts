@@ -86,7 +86,7 @@ export interface HealthReport { ok: boolean; db: boolean; ai: boolean; mail: { m
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const UPLOADS_PER_HOUR = 200;
 const REPLIES_PER_MINUTE = 120;
-const ROSTER_PROBLEM_MAILS_PER_HOST_PER_HOUR = 3;
+const ROSTER_PROBLEM_MAILS_PER_HOST_PER_HOUR = 40;
 const MAX_REPLIES_PER_GUEST = 25;
 const MAX_REPLY_CHARS = 20_000;
 const LEASE_TTL_MS = 90_000;
@@ -894,7 +894,8 @@ export function createService(deps: ServiceDeps) {
 
   async function notifyRosterProblem(st: Store, eventId: string | undefined, hostEmail: string, errors: Issue[], warnings: Issue[]): Promise<boolean> {
     const host = normaliseEmail(hostEmail);
-    const hits = await st.hitRateLimit(`roster_problem:${host}`, 3_600_000, deps.now());
+    // Reserved test domains never reach the internet, so they are not rate limited; real hosts are, to stop mail abuse.
+    const hits = isSandboxAddress(host) ? 0 : await st.hitRateLimit(`roster_problem:${host}`, 3_600_000, deps.now());
     if (hits > ROSTER_PROBLEM_MAILS_PER_HOST_PER_HOUR) {
       await st.audit({ runId: null, actor: "system", action: "ROSTER_PROBLEM_NOT_SENT", reason: "Too many problem notices to this host address this hour", detail: { host } }).catch(() => undefined);
       return false;

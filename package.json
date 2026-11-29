@@ -1,5 +1,5 @@
 {
-  "name": "curtain-call",
+  "name": "basilandbrassevents",
   "version": "1.0.0",
   "private": true,
   "description": "Curtain Call: RSVP and headcount desk for Basil & Brass Events. Gemini reads guest replies; a deterministic engine decides seats, reminders and the final headcount.",

@@ -32,7 +32,7 @@ export async function healthCheck(): Promise<Response> {
   const commit = process.env.VERCEL_GIT_COMMIT_SHA ?? null;
   try {
     const h = await service.health();
-    return jsonResponse({ ...h, commit: commit ?? h.commit ?? null, service: "curtain-call", time: new Date().toISOString() });
+    return jsonResponse({ ...h, commit: commit ?? h.commit ?? null, service: "basilandbrassevents", time: new Date().toISOString() });
   } catch {
     // Still 200: the process is up. Say plainly what we could not check.
     return jsonResponse({
@@ -42,7 +42,7 @@ export async function healthCheck(): Promise<Response> {
       ai: false,
       mail: { mode: "sandbox", smtp: false, imap: false },
       commit,
-      service: "curtain-call",
+      service: "basilandbrassevents",
       time: new Date().toISOString(),
       problems: ["The service layer could not report its health."],
     });

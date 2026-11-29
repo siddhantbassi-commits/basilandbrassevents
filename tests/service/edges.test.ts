@@ -436,9 +436,9 @@ describe("submitRoster failures", () => {
     h = await makeHarness();
     const bytes = await buildRosterXlsx({ guests: [], event: LIVE_EVENT });
     const results = [];
-    for (let i = 0; i < 5; i++) results.push(await h.submit({ bytes }));
-    expect(results.filter((r) => !r.ok && r.hostNotified)).toHaveLength(3);
-    expect(h.transport.sent).toHaveLength(3);
+    for (let i = 0; i < 45; i++) results.push(await h.submit({ bytes }));
+    expect(results.filter((r) => !r.ok && r.hostNotified)).toHaveLength(40);
+    expect(h.transport.sent).toHaveLength(40);
   });
 
   it("not an xlsx, oversized and corrupt files get the right status and send nothing", async () => {
