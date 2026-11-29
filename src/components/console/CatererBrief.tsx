@@ -1,4 +1,5 @@
 "use client";
+import { allergyParties } from "@/lib/allergy";
 import "./console.css";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -42,6 +43,15 @@ function BriefSheet({ b, view }: { b: ReturnType<typeof briefInputOf>; view: Run
           <tbody>{b.dietary.map((d) => <tr key={d.label}><td>{d.label}</td><td className="num">{d.count}</td></tr>)}</tbody>
         </table>
       )}
+      {allergyParties(b.rows).length > 0 ? (
+        <div role="note" aria-label="Allergies" style={{ marginTop: 20, border: "2px solid #b3261e", borderRadius: 10, padding: "12px 16px", background: "#fdecea", color: "#4a0f0b" }}>
+          <h3 style={{ margin: "0 0 6px", color: "#8c1d18" }}>Allergies: tell the kitchen</h3>
+          <p style={{ margin: "0 0 8px" }}>These are allergies, not preferences. Please confirm with the kitchen how each will be handled. Seated guests only.</p>
+          <ul style={{ margin: 0, paddingLeft: 20 }}>
+            {allergyParties(b.rows).map((p) => <li key={p.guestId}><strong>{safeName(p.name)}</strong>{p.seats > 1 ? ` (party of ${p.seats})` : ""}: {p.needs.join(", ")}</li>)}
+          </ul>
+        </div>
+      ) : null}
       <p className="cx-muted" style={{ marginTop: 20, fontSize: "0.85rem" }}>
         Counted per person, over seated people only. Seating: {b.tables.length} {b.tables.length === 1 ? "table" : "tables"}. Basil & Brass Events prepared this sheet; it has not been sent to anyone. The host decides what goes to the caterer.
       </p>

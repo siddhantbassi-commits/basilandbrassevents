@@ -1,5 +1,6 @@
 /** CSV for the caterer brief. Pure. Cells that could be read as spreadsheet formulas are neutralised. */
 import type { GuestRow } from "@/lib/types";
+import { allergyParties, allergyTotals } from "@/lib/allergy";
 import { dietaryWords, type PlanTable } from "./tablePlan";
 
 const neutralise = (s: string) => (/^[=+\-@\t\r]/.test(s) ? `'${s}` : s);
@@ -34,6 +35,9 @@ export function buildCatererCsv(b: BriefInput): string {
     csvLine(["Dietary requirement", "People"]),
     ...(b.dietary.length > 0 ? b.dietary.map((d) => csvLine([d.label, d.count])) : [csvLine(["none", 0])]),
     "",
+    ...(allergyParties(b.rows).length > 0
+      ? [csvLine(["SAFETY-CRITICAL ALLERGIES: tell the kitchen", "People"]), ...allergyTotals(b.rows).map((a) => csvLine([a.label, a.count])), ""]
+      : []),
     csvLine(["Guest id", "Name", "Status", "Seats", "Table", "Dietary"]),
     ...b.rows.map((r) => csvLine([r.guestId, r.name, r.status, r.status === "ATTENDING" ? r.seats : 0, tableOf.get(r.guestId) ?? "", dietaryWords(r.dietary)])),
   ];
@@ -50,6 +54,9 @@ export function buildCatererText(b: BriefInput): string {
     "Dietary requirements:",
     ...(b.dietary.length > 0 ? b.dietary.map((d) => `${d.label}: ${d.count}`) : ["none"]),
     "",
+    ...(allergyParties(b.rows).length > 0
+      ? ["ALLERGIES (safety-critical, please confirm with the kitchen):", ...allergyParties(b.rows).map((p) => `${p.name}${p.seats > 1 ? ` (party of ${p.seats})` : ""}: ${p.needs.join(", ")}`), ""]
+      : []),
     `Tables: ${b.tables.length} (about ${Math.max(...b.tables.map((t) => t.capacity), 0)} seats each)`,
   ];
   return out.join("\n");
