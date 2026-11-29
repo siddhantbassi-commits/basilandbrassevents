@@ -1,0 +1,90 @@
+/* Curtain Call design tokens. Names are a CONTRACT between the Stage and Console builders: add tokens, never rename. */
+:root {
+  /* house lights DOWN (default): the theatre */
+  --bg: #120709;
+  --bg-raised: #1c0e12;
+  --bg-sunken: #0c0507;
+  --velvet: #5b1124;
+  --velvet-deep: #3a0a17;
+  --velvet-glow: #7a1a33;
+  --brass: #c9a24b;
+  --brass-bright: #e6c978;
+  --brass-dim: #8a6f33;
+  --ivory: #f6efe0;
+  --ivory-dim: #cfc6b3;
+  --text: #f6efe0;
+  --text-muted: #b9ad98;
+  --line: rgba(201, 162, 75, 0.28);
+  --line-strong: rgba(201, 162, 75, 0.55);
+  --card: #f6efe0;
+  --card-text: #2a1a1d;
+  --card-muted: #6d5c5f;
+  /* status colours (always paired with an icon or word, never colour alone) */
+  --attending: #4a8f5c;
+  --attending-bg: rgba(74, 143, 92, 0.18);
+  --declined: #8b8d98;
+  --declined-bg: rgba(139, 141, 152, 0.16);
+  --waitlist: #d4903a;
+  --waitlist-bg: rgba(212, 144, 58, 0.18);
+  --noreply: #b24a5a;
+  --noreply-bg: rgba(178, 74, 90, 0.16);
+  --pending: #6f8fd1;
+  --pending-bg: rgba(111, 143, 209, 0.16);
+  --focus: #e6c978;
+  --danger: #d9534f;
+  --ok: #4a8f5c;
+  /* type */
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-body: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  /* space, radius, motion */
+  --gutter: 16px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+  --r-sm: 6px; --r-md: 12px; --r-lg: 20px; --r-pill: 999px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-curtain: cubic-bezier(0.7, 0, 0.2, 1);
+  --dur-fast: 160ms; --dur: 320ms; --dur-slow: 900ms;
+  color-scheme: dark;
+}
+
+/* house lights UP */
+:root[data-theme="light"] {
+  --bg: #f7f1e4;
+  --bg-raised: #fffaf0;
+  --bg-sunken: #efe6d3;
+  --text: #2a1a1d;
+  --text-muted: #6d5c5f;
+  --line: rgba(91, 17, 36, 0.2);
+  --line-strong: rgba(91, 17, 36, 0.45);
+  --card: #fffdf7;
+  --card-text: #2a1a1d;
+  --card-muted: #6d5c5f;
+  --brass: #9a7522;
+  --brass-bright: #7d5d14;
+  --shadow: 0 10px 30px rgba(60, 30, 20, 0.15);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f7f1e4; --bg-raised: #fffaf0; --bg-sunken: #efe6d3; --text: #2a1a1d; --text-muted: #6d5c5f;
+    --line: rgba(91, 17, 36, 0.2); --line-strong: rgba(91, 17, 36, 0.45);
+    --card: #fffdf7; --card-text: #2a1a1d; --card-muted: #6d5c5f; --brass: #9a7522; --brass-bright: #7d5d14;
+    --shadow: 0 10px 30px rgba(60, 30, 20, 0.15); color-scheme: light;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); line-height: 1.5; min-height: 100vh; overflow-x: hidden; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.01em; line-height: 1.15; margin: 0 0 var(--s3); }
+a { color: var(--brass-bright); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}

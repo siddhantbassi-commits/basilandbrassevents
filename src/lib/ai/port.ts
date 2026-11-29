@@ -2,6 +2,15 @@
  * AI CONTRACT (owner: Agent C). Gemini reads, rules cross-check, code decides.
  * `readReply` NEVER throws and NEVER returns junk: on any model failure it falls back to the rules reader, and a
  * disagreement between model and rules, low confidence, or malformed output yields intent UNCLEAR.
+ *
+ * Layout: this file holds the contract types and re-exports the implementations.
+ *   reader.ts    readReply (model call + validation + cross-check)
+ *   gemini.ts    REST client, model chain, retries, time budget
+ *   prompt.ts    PROMPT_VERSION, system prompt, few-shot examples, response schema
+ *   rules.ts     readWithRules (deterministic lexicon reader)
+ *   strip.ts     stripQuotedText
+ *   autoreply.ts detectAutoReply
+ *   untrusted.ts delimiters and injection scan
  */
 import type { Reading } from "../types";
 
@@ -24,23 +33,20 @@ export interface ReplyReaderDeps {
   now?: () => number;
   /** Called after every model call (ok or not) so the store can log tokens and latency. */
   onCall?: (c: { model: string; ok: boolean; promptTokens: number; outputTokens: number; latencyMs: number; error?: string }) => void;
+  // ---- optional extras (not part of the original contract)
+  /** Models to try, in order. Overrides `model` and the default chain. */
+  models?: string[];
+  /** Total time for all model attempts together. Default 25 000 ms. */
+  timeBudgetMs?: number;
+  /** Replaces the backoff sleep (tests pass an instant one). */
+  sleep?: (ms: number) => Promise<void>;
+  /** Output token budget per call, thinking included. Default 6000. */
+  maxOutputTokens?: number;
 }
 
-export async function readReply(_input: ReadInput, _deps?: ReplyReaderDeps): Promise<Reading> {
-  throw new Error("ai: readReply is not implemented yet");
-}
-
-/** Pure, deterministic reader (no network). Conservative: anything doubtful is UNCLEAR. */
-export function readWithRules(_input: ReadInput): Reading {
-  throw new Error("ai: readWithRules is not implemented yet");
-}
-
-/** Removes quoted history ("On ... wrote:", "> ..." lines, signatures, "Sent from my iPhone") and trims. */
-export function stripQuotedText(_raw: string): string {
-  throw new Error("ai: stripQuotedText is not implemented yet");
-}
-
-/** Out-of-office, delivery failure, mailing-list noise. Looks at headers and text. */
-export function detectAutoReply(_input: { subject?: string; body?: string; headers?: Record<string, string> }): "AUTO_REPLY" | "BOUNCE" | null {
-  throw new Error("ai: detectAutoReply is not implemented yet");
-}
+export { readReply } from "./reader";
+export { readWithRules } from "./rules";
+export { stripQuotedText } from "./strip";
+export { detectAutoReply } from "./autoreply";
+export { PROMPT_VERSION } from "./prompt";
+export type { Reading };

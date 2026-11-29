@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Curtain Call: RSVP and headcount desk for Basil & Brass Events. Gemini reads guest replies; a deterministic engine decides seats, reminders and the final headcount.",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -19,7 +21,9 @@
     "@electric-sql/pglite": "^0.6.1",
     "exceljs": "^4.4.0",
     "imapflow": "^2.12.2",
+    "lucide-react": "^1.84.0",
     "mailparser": "^3.15.0",
+    "motion": "^12.43.0",
     "next": "^16.4.6",
     "nodemailer": "^10.6.1",
     "pg": "^8.23.1",
@@ -35,6 +39,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "fast-check": "^4.11.0",
+    "jszip": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"
