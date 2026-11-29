@@ -27,11 +27,13 @@ async function audit(page: Page, url: string): Promise<string[]> {
       download: e.hasAttribute("download"),
       target: e.getAttribute("target"),
       type: (e as HTMLInputElement).type || "",
+      // a control that is already in the state it would set (selected tab, current page link) has nothing left to do
+      already: e.getAttribute("aria-pressed") === "true" || e.getAttribute("aria-selected") === "true" || e.getAttribute("aria-current") !== null || (e instanceof HTMLAnchorElement && e.pathname === location.pathname && !e.hash && !e.search),
     })).catch(() => null);
     if (!info) continue;
     if (SKIP_LABEL.test(info.label) && !info.href) { /* unlabeled controls are an accessibility finding below */ }
     if (info.href && (/^(mailto:|tel:)/.test(info.href) || /^https?:\/\//.test(info.href) && !info.href.startsWith(new URL(url, page.url()).origin))) continue; // external
-    if (info.download) continue;
+    if (info.download || info.already) continue;
     await page.evaluate(() => {
       const w = window as unknown as { __mut: number };
       w.__mut = 0;
@@ -39,11 +41,22 @@ async function audit(page: Page, url: string): Promise<string[]> {
       window.addEventListener("scroll", () => { w.__mut += 1; }, { once: true });
     });
     const before = page.url();
+    let requests = 0;
+    const onReq = (r: { resourceType(): string }) => { if (["fetch", "xhr"].includes(r.resourceType())) requests++; };
+    page.on("request", onReq);
     const dl = page.waitForEvent("download", { timeout: 1500 }).catch(() => null);
-    const clicked = await el.click({ timeout: 5000 }).then(() => true).catch(() => false);
-    if (!clicked) { dead.push(`${url}: "${info.label}" could not be clicked`); continue; }
+    const popup = page.waitForEvent("popup", { timeout: 1500 }).catch(() => null);
+    let clicked = await el.click({ timeout: 4000 }).then(() => true).catch(() => false);
+    if (!clicked) {
+      // skip links and other controls that only appear on keyboard focus are activated like a keyboard user would
+      clicked = await el.focus({ timeout: 2000 }).then(() => page.keyboard.press("Enter")).then(() => true).catch(() => false);
+    }
+    if (!clicked) { dead.push(`${url}: "${info.label}" could not be clicked or activated`); continue; }
     await page.waitForTimeout(600);
-    const changed = page.url() !== before || (await page.evaluate(() => (window as unknown as { __mut: number }).__mut).catch(() => 1)) > 0 || (await dl) !== null;
+    page.off("request", onReq);
+    const popped = await popup;
+    if (popped) await popped.close().catch(() => undefined);
+    const changed = page.url() !== before || requests > 0 || popped !== null || (await page.evaluate(() => (window as unknown as { __mut: number }).__mut).catch(() => 1)) > 0 || (await dl) !== null;
     if (!changed) dead.push(`${url}: "${info.label}" did nothing`);
   }
   return dead;

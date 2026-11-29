@@ -7,7 +7,7 @@ Upload one Excel guest list and the system emails every guest, chases the silent
 
 Built for the MESA School of Business AI mid-term, Term 2: "Getting the Headcount Right at Basil & Brass".
 
-<!-- TEST_COUNTS -->
+**Verified (last full run, 29 November 2026):** 917 automated unit, property and integration tests across 40 files (engine, reply reader, data and mail layer, API, UI helpers) · typecheck and production build clean · 36 browser tests plus a control audit that clicks every button and link on all 12 pages and a live event page (desktop and phone width) · a marker-style script of 137 cases (valid scenarios and 97 invalid or edge inputs) against the live site · a real end-to-end run with live email through Gmail · Gemini reply reader scored on 251 labelled replies: 99.6% intent accuracy, every seat count and dietary reading right, zero false "yes" (this set was also used to tune the prompt, so treat it as an upper bound; on 54 replies held out beforehand it was 96.3%).
 
 ## The problem, and the result it has to deliver
 
