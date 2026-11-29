@@ -15,7 +15,9 @@ const FAKES: Record<string, string> = {
   "anthropic.ts": `const k = "${"sk" + "-ant-"}${"api03" + "-abcdefghijklmnopqrstuvwxyz_0123456789"}";`,
   "key.pem": `${"-----BEGIN " + "PRIVATE KEY-----"}\nMIIEvQIBADANBg\n${"-----END " + "PRIVATE KEY-----"}\n`,
   "rsa.pem": `${"-----BEGIN RSA " + "PRIVATE KEY-----"}\nabc\n`,
-  "smtp.txt": `${"SMTP_APP_" + "PASSWORD"}=abcd efgh ijkl mnop`,
+  "smtp.txt": `${"SMTP_APP_" + "PASSWORD"}="kqzp wnvd rhtm yclx"`,
+  "smtp-ts.ts": `const env = { ${"SMTP_APP_" + "PASSWORD"}: "kqzpwnvdrhtmyclx" };`,
+  "gemini-ts.ts": `process.env.${"GEMINI_API_" + "KEY"} = "Zq8xK2mP9vLwRt5Y";`,
   "smtp2.txt": `${"SMTP_APP_" + "PASSWORD"}=hunter2hunter2`,
   "gemini.txt": `${"GEMINI_API_" + "KEY"}=notarealvalue123`,
   "jwt.ts": `const t = "${"ey" + "Jhbgcio"}iJIUzI1NiJ9.${"ey" + "Jyb2xl"}IjoiYW5vbiJ9.c2lnbmF0dXJlMTIzNDU2Nzg5MA";`,
@@ -29,6 +31,19 @@ const CLEAN: Record<string, string> = {
   "code.ts": ["const key = process.env.GEMINI_API_" + "KEY;", "const db = 'postgres" + "://user:password@localhost:5432/db';", "const d = 'postgres" + "://postgres:postgres@localhost/x';", "const tail = 'task-list-item and ask-me-anything';", ""].join("\n"),
   "lorem.txt": "AIza is a prefix people mention. So is sk- and eyJ in prose, and AQ.A too.\n",
   "sheet.md": "| id | name |\n| G001 | Asha |\n",
+  "fixtures.ts": [
+    `getEnv({ ${"SMTP_APP_" + "PASSWORD"}: "p" });`,
+    `getEnv({ ${"SMTP_APP_" + "PASSWORD"}: "x" });`,
+    `getEnv({ ${"SMTP_APP_" + "PASSWORD"}: "abcd efgh ijkl mnop" });`,
+    `getEnv({ ${"SMTP_APP_" + "PASSWORD"}: 'changeme' });`,
+    `getEnv({ ${"SMTP_APP_" + "PASSWORD"}: "your-app-password" });`,
+    `process.env.${"GEMINI_API_" + "KEY"} = prev;`,
+    `lines.filter((l) => !l.startsWith("${"SMTP_APP_" + "PASSWORD"}="));`,
+    `const a = "${"postgres" + "://"}u:p@h/db";`,
+    `const b = "${"postgres" + "://"}u:p@localhost:5432/db";`,
+    `const c = "${"postgres" + "://"}admin:Zq8xK2mP9vLw@db.example.com/db";`,
+    `const d = "${"postgresql" + "://"}admin:Zq8xK2mP9vLw@localhost/db";`,
+  ].join("\n"),
   "allowed.ts": `const k = "${"AI" + "za"}${"Sy" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r"}"; // secret-scan:ignore`,
 };
 
@@ -55,6 +70,19 @@ describe("secret-scan", () => {
     const r = scan(CLEAN);
     expect(r.out).toContain("nothing suspicious");
     expect(r.status).toBe(0);
+  });
+
+  it("placeholder rules: short values, example hosts and known placeholders pass; long real-looking values do not", () => {
+    expect(scan({ "fixtures.ts": CLEAN["fixtures.ts"] as string }).status).toBe(0);
+    for (const planted of [
+      `${"SMTP_APP_" + "PASSWORD"}: "kqzpwnvdrhtmyclx"`,
+      `${"SMTP_APP_" + "PASSWORD"}='kqzp wnvd rhtm yclx'`,
+      `${"GEMINI_API_" + "KEY"}: "Zq8xK2mP9vLwRt5Y"`,
+      `"${"postgres" + "://"}admin:Zq8xK2mP9vLw@db.prod-host.io/db"`,
+      `"${"postgres" + "://"}admin:Zq8xK2mP9vLw@example.com.evil.io/db"`,
+    ]) {
+      expect(scan({ "planted.ts": planted }).status, planted.slice(0, 40)).toBe(1);
+    }
   });
 
   it("reports every file and never prints a secret in full", () => {

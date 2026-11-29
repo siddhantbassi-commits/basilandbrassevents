@@ -455,11 +455,11 @@ describe("submitRoster failures", () => {
     expect(h.transport.sent).toHaveLength(0);
   });
 
-  it("rate limits uploads per client key (20 per hour) with 429", async () => {
+  it("rate limits uploads per client key (200 per hour) with 429", async () => {
     h = await makeHarness();
     const bytes = await buildRosterXlsx({ guests: [], event: { host_email: "nope" } });
     let last = null;
-    for (let i = 0; i < 21; i++) last = await h.submit({ bytes, clientKey: "ip-1" });
+    for (let i = 0; i < 201; i++) last = await h.submit({ bytes, clientKey: "ip-1" });
     expect(last).toMatchObject({ ok: false, status: 429 });
     const other = await h.submit({ bytes, clientKey: "ip-2" });
     expect(other).toMatchObject({ ok: false, status: 422 });

@@ -13,9 +13,19 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PLACEHOLDER = /^(?:$|<.*|\$.*|\{.*|\[.*|\*+|x{3,}.*|your[\w-]*.*|change[-_ ]?me.*|replace.*|example.*|dummy.*|placeholder.*|redacted.*|process\.env.*|secrets?\..*|\.\.\..*|todo.*|none|null|undefined|empty|password|pass|pw|postgres|secret)$/i;
+const PLACEHOLDER = /^(?:$|<.*|\$.*|\{.*|\[.*|\*+|x{3,}.*|your[\w-]*.*|change[-_ ]?me.*|replace.*|example.*|dummy.*|placeholder.*|fake.*|test.*|redacted.*|process\.env.*|secrets?\..*|\.\.\..*|todo.*|none|null|undefined|empty|password|pass|pw|postgres|secret|abcd ?efgh.*)$/i;
 
-const isPlaceholder = (v) => PLACEHOLDER.test(v.replace(/^["'`]|["'`,;]+$/g, "").trim());
+/** Values that are obviously not real: short (1 to 6 characters once spaces are removed), or a known placeholder shape. */
+export const isPlaceholder = (v) => {
+  const t = v.trim().replace(/^["'`]+|["'`,;)\]}]+$/g, "").trim();
+  return t.replace(/\s+/g, "").length <= 6 || PLACEHOLDER.test(t);
+};
+
+/** Hosts whose credentials can never be real (reserved example domains, the local machine). */
+const HARMLESS_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\]|(?:[\w-]+\.)*example\.(?:com|org|net))$/i;
+
+const ASSIGNED = String.raw`[ \t]*[=:][ \t]*(?:"([^"\n]*)"|'([^'\n]*)'|`+"`([^`\n]*)`"+String.raw`|([^\s#]+))`;
+const valueOf = (m) => m[1] ?? m[2] ?? m[3] ?? m[4] ?? "";
 
 /** Each rule: name, regex (with the g flag), and an optional `allow(match)` that returns true for harmless matches. */
 export const RULES = [
@@ -23,10 +33,14 @@ export const RULES = [
   { name: "Google key (AQ.A... style, 40+ chars)", re: /(?<![A-Za-z0-9_-])AQ\.A[0-9A-Za-z_-]{36,}/g },
   { name: "Secret key (sk-...)", re: /(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}/g },
   { name: "Private key block", re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----/g },
-  { name: "SMTP_APP_PASSWORD with a value", re: /SMTP_APP_PASSWORD[ \t]*[=:][ \t]*([^\s#]+)/g, allow: (m) => isPlaceholder(m[1] ?? "") },
-  { name: "GEMINI_API_KEY with a value", re: /GEMINI_API_KEY[ \t]*[=:][ \t]*([^\s#]+)/g, allow: (m) => isPlaceholder(m[1] ?? "") },
+  { name: "SMTP_APP_PASSWORD with a value", re: new RegExp("SMTP_APP_PASSWORD" + ASSIGNED, "g"), allow: (m) => isPlaceholder(valueOf(m)) },
+  { name: "GEMINI_API_KEY with a value", re: new RegExp("GEMINI_API_KEY" + ASSIGNED, "g"), allow: (m) => isPlaceholder(valueOf(m)) },
   { name: "JWT / Supabase key (eyJ...)", re: /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g },
-  { name: "Database URL containing a password", re: /postgres(?:ql)?:\/\/[^\s:@/'"`]+:([^\s@/'"`]+)@/gi, allow: (m) => isPlaceholder(m[1] ?? "") },
+  {
+    name: "Database URL containing a password",
+    re: /postgres(?:ql)?:\/\/[^\s:@/'"`]+:([^\s@/'"`]+)@([^\s/'"`:?]+)/gi,
+    allow: (m) => isPlaceholder(m[1] ?? "") || HARMLESS_HOST.test(m[2] ?? ""),
+  },
 ];
 
 /** Scan one file's text. Returns [{ file, line, rule, excerpt }]. */

@@ -1,19 +1,19 @@
 {
- "promptVersion": "reply-reader/2026-11-29.5",
- "ranAt": "2026-11-29T10:31:08.191Z",
+ "promptVersion": "reply-reader/2026-11-29.6",
+ "ranAt": "2026-11-29T10:34:25.961Z",
  "replies": 251,
- "intentAccuracy": 0.9920318725099602,
+ "intentAccuracy": 0.9960159362549801,
  "perIntentRecall": {
   "COMING": 1,
   "DECLINING": 0.9772727272727273,
-  "UNCLEAR": 0.9857142857142858,
+  "UNCLEAR": 1,
   "OPT_OUT": 1,
   "AUTO_REPLY": 1
  },
  "exactSeatAccuracy": 1,
  "dietaryAccuracy": 1,
- "fullyExact": 0.9920318725099602,
- "falseYes": 1,
+ "fullyExact": 0.9960159362549801,
+ "falseYes": 0,
  "falseNo": 0,
  "modelAnswered": 227,
  "sources": {
@@ -26,10 +26,10 @@
  },
  "callFailures": {},
  "tokens": {
-  "prompt": 755768,
-  "output": 64776,
-  "total": 820544,
-  "averagePerAnsweredReply": 3615
+  "prompt": 768297,
+  "output": 59555,
+  "total": 827852,
+  "averagePerAnsweredReply": 3647
  },
  "results": [
   {
@@ -83,7 +83,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance with no extra guests or dietary requirements mentioned.",
+    "rationale": "Clear yes, nobody else mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -116,7 +116,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance with no extra seats mentioned.",
+    "rationale": "Clear affirmation of attendance with no extra guests mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -182,7 +182,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Confirmed attendance and bringing one guest (wife).",
+    "rationale": "The guest confirmed attendance and is bringing their wife.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -215,7 +215,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation, bringing husband and daughter (2 extra seats).",
+    "rationale": "Guest confirmed attendance and specified bringing two family members (husband and daughter).",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -248,7 +248,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation with a plus one.",
+    "rationale": "Clear yes with one extra seat.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -281,7 +281,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest plainly confirms attendance with a plus one.",
+    "rationale": "Guest confirms attendance and indicates one additional guest (+1).",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -314,7 +314,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Confirmed attendance bringing wife and two kids.",
+    "rationale": "The guest confirms attendance and is bringing 3 additional people (wife and two kids).",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -347,7 +347,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation of attendance, coming alone.",
+    "rationale": "The guest explicitly confirmed attendance and specified coming alone.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -380,7 +380,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation of attendance, coming alone.",
+    "rationale": "Clear confirmation of attendance alone.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -413,7 +413,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Confirmed attendance for a family of 4, which means 3 extra seats.",
+    "rationale": "Guest confirmed attendance for a family of 4, which means 3 additional seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -446,7 +446,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Party of 3 includes the guest, so 2 extra seats.",
+    "rationale": "Clear acceptance for a party of 3 total, which means 2 extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -479,7 +479,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear yes and explicitly bringing 2 additional guests.",
+    "rationale": "Clear confirmation of attendance and bringing two additional guests.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -512,7 +512,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Confirmed attendance for a total party of 5, which means 4 extra seats.",
+    "rationale": "Guest confirmed attending with a total party of 5, which means 4 extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -545,7 +545,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance with two additional guests.",
+    "rationale": "Clear confirmation of attendance along with two friends.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -578,7 +578,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear yes, bringing one friend.",
+    "rationale": "The guest explicitly confirmed attendance and is bringing one friend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -611,7 +611,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest confirms attendance and specifies bringing two extra people (girlfriend and brother).",
+    "rationale": "The guest confirms attendance and mentions bringing two extra people (girlfriend and brother).",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -644,7 +644,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation to attend, requesting a table for 2 means 1 extra seat.",
+    "rationale": "Clear affirmation to attend and requests a table for 2, which includes 1 extra seat.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -677,7 +677,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance for two people total, meaning one extra seat.",
+    "rationale": "Guest confirms attendance for two people, which equals 1 extra seat.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -710,7 +710,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest explicitly confirms attendance and commits to bringing 3 colleagues.",
+    "rationale": "Clear confirmation of coming with 3 colleagues.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -753,7 +753,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance with one vegetarian dietary requirement.",
+    "rationale": "Clear acceptance with vegetarian dietary requirement for the guest.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -796,7 +796,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation of coming alone with vegan dietary requirement.",
+    "rationale": "Clear confirmation of attendance with a vegan dietary preference.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -847,7 +847,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Confirmed attendance with wife, guest is vegetarian and wife is vegan.",
+    "rationale": "Clear yes, coming with wife (1 extra seat); guest is vegetarian and wife is vegan.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -890,7 +890,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of coming with wife and both requiring vegetarian food.",
+    "rationale": "The guest is attending with their wife and both require vegetarian food.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -933,7 +933,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest confirms attendance for two people total, both needing gluten-free options.",
+    "rationale": "Confirmed attendance for two people total (1 extra seat), both needing gluten-free meals.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -976,7 +976,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance with a peanut allergy requirement.",
+    "rationale": "Clear yes with a peanut allergy requirement, nobody else mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1019,7 +1019,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest explicitly confirmed attendance alone with a no pork dietary request.",
+    "rationale": "The guest confirms attendance alone and requests no pork for themselves.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1062,7 +1062,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest confirmed attendance with no extra guests and specified a halal dietary restriction for themselves.",
+    "rationale": "The guest explicitly confirmed attendance alone with a halal dietary requirement.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1105,7 +1105,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest is coming with her husband (1 extra seat) who requires Jain food.",
+    "rationale": "The guest is coming with her husband (1 extra seat) who requires Jain food.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1148,7 +1148,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest confirmed attendance with one extra seat for a friend, noting one diabetic dietary requirement.",
+    "rationale": "The guest confirmed attendance with one friend, and stated one of them is diabetic.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1191,7 +1191,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest confirmed attendance with two kids, both requiring vegetarian food.",
+    "rationale": "Confirmed coming with 2 kids who are both vegetarian.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1234,7 +1234,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance alone with eggless food requested.",
+    "rationale": "Clear confirmation of attendance with a request for eggless food.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1277,7 +1277,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Confirmed attendance with wife and son (2 extra seats) and all three are vegetarian.",
+    "rationale": "Guest is coming with wife and son, making 2 extra seats, and all three are vegetarian.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1320,7 +1320,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance with a lactose intolerance (dairy-free) dietary requirement.",
+    "rationale": "The guest plainly confirmed attendance alone and specified being lactose intolerant.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1363,7 +1363,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest confirms attendance with their wife and specifies a dietary restriction of no beef.",
+    "rationale": "The guest confirms attendance with their wife and requests a no beef meal option.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1406,7 +1406,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest confirms attendance with their wife (1 extra seat) who is celiac (gluten-free).",
+    "rationale": "Confirmed attendance with wife (1 extra seat) who is celiac (gluten-free diet).",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1449,7 +1449,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest plus one friend, both vegetarian.",
+    "rationale": "The guest confirmed attendance with one friend and requested two vegetarian meals.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1492,7 +1492,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance, coming alone, with vegetarian dietary requirement.",
+    "rationale": "Explicitly confirms attendance, coming alone, and specifies a vegetarian requirement for one person.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1536,7 +1536,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Confirmed attendance with a kiwi allergy requirement.",
+    "rationale": "The guest confirms attendance and notes a kiwi allergy.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1569,7 +1569,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation of attendance with no extra seats or dietary restrictions.",
+    "rationale": "Clear affirmation of attendance with no extra guests or dietary restrictions.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1600,9 +1600,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.98,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear decline.",
+    "rationale": "The guest clearly states they cannot attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1633,9 +1633,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.98,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest explicitly states they cannot attend.",
+    "rationale": "Clear decline.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1668,7 +1668,7 @@
     "dietary": [],
     "confidence": 0.98,
     "source": "gemini",
-    "rationale": "The guest explicitly states they cannot attend.",
+    "rationale": "Clear decline.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1734,7 +1734,7 @@
     "dietary": [],
     "confidence": 0.98,
     "source": "gemini",
-    "rationale": "Clear decline stating they will not be attending.",
+    "rationale": "The guest clearly states they will not be attending.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1767,7 +1767,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest clearly states they cannot attend.",
+    "rationale": "Clear decline.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1798,9 +1798,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.95,
+    "confidence": 0.98,
     "source": "gemini",
-    "rationale": "The guest explicitly states they cannot come because they are out of town.",
+    "rationale": "Clear decline stating they cannot come due to being out of town.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1831,9 +1831,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.95,
+    "confidence": 0.98,
     "source": "gemini",
-    "rationale": "Clear decline.",
+    "rationale": "Clear refusal to attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1866,7 +1866,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear decline.",
+    "rationale": "The guest explicitly asks to be counted out, declining the invitation.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1899,7 +1899,7 @@
     "dietary": [],
     "confidence": 0.98,
     "source": "gemini",
-    "rationale": "The guest explicitly declines the invitation.",
+    "rationale": "Clear decline.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1932,7 +1932,7 @@
     "dietary": [],
     "confidence": 0.98,
     "source": "gemini",
-    "rationale": "The guest explicitly states they will not be coming.",
+    "rationale": "Clear decline of the invitation.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1965,7 +1965,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear decline.",
+    "rationale": "The guest clearly states they will not attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -1998,7 +1998,7 @@
     "dietary": [],
     "confidence": 0.98,
     "source": "gemini",
-    "rationale": "The guest clearly states they are unable to attend.",
+    "rationale": "Guest clearly states they are unable to attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2031,7 +2031,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear decline for both the guest and their wife.",
+    "rationale": "The guest clearly states that they and their wife cannot attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2064,7 +2064,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest clearly states they cannot make it.",
+    "rationale": "Guest explicitly states they cannot attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2097,7 +2097,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest clearly states they are not coming.",
+    "rationale": "The guest explicitly states they are not coming.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2130,7 +2130,7 @@
     "dietary": [],
     "confidence": 0.98,
     "source": "gemini",
-    "rationale": "Clear statement that the guest cannot attend.",
+    "rationale": "The guest explicitly states they cannot attend due to a prior engagement.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2163,7 +2163,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest declines and sends a substitute, which is not counted as an extra seat.",
+    "rationale": "The guest declines the invitation and mentions a colleague will come instead.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2196,7 +2196,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest cannot attend; a substitute coming in their place counts as a decline for the guest.",
+    "rationale": "The guest declines for themselves; a substitute attending in their place does not count as a guest acceptance.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2549,7 +2549,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest confirmed attendance alone as their wife cannot make it.",
+    "rationale": "The guest confirmed attendance and explicitly stated their wife cannot attend, so no extra seats are needed.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2582,7 +2582,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Enthusiastic plain affirmation with no extra seats mentioned.",
+    "rationale": "Clear affirmation of attendance with no extra seats mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2615,7 +2615,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation that the guest will attend, with no extra guests mentioned.",
+    "rationale": "Clear affirmation that the guest will attend, with no additional seats or dietary needs mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2648,7 +2648,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Enthusiastic confirmation of attendance with no extra guests mentioned.",
+    "rationale": "Clear affirmation of attendance with no extra guests mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2681,7 +2681,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance despite arriving late.",
+    "rationale": "Guest confirms attendance despite being late, with no extra guests or dietary requirements.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2714,7 +2714,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest confirms attendance and is bringing one extra person (brother).",
+    "rationale": "Guest confirms attendance and is coming with their brother.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2747,7 +2747,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest explicitly states they are coming and wish to remain on the invite list.",
+    "rationale": "The guest explicitly states they are coming with no additional guests mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2780,7 +2780,7 @@
     "dietary": [],
     "confidence": 0.85,
     "source": "gemini",
-    "rationale": "Coming, but 'the family' has no specified number of extra seats.",
+    "rationale": "The guest confirms attendance, but 'the family' does not specify an exact number of extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2813,7 +2813,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Guest confirms attendance but does not specify how many kids are coming.",
+    "rationale": "Confirmed attendance, but 'my kids' leaves the number of extra seats unspecified.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2846,7 +2846,7 @@
     "dietary": [],
     "confidence": 0.85,
     "source": "gemini",
-    "rationale": "Guest confirms attendance, but 'a few friends' leaves the extra seat count ambiguous.",
+    "rationale": "The guest is coming, but 'a few friends' does not specify an exact number of extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2879,7 +2879,7 @@
     "dietary": [],
     "confidence": 0.85,
     "source": "gemini",
-    "rationale": "The guest confirms attendance with 'Yes', but bringing their wife is hedged so extra seats is ambiguous.",
+    "rationale": "The guest confirmed their attendance with 'Yes', but bringing their wife is hedged.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2912,7 +2912,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest confirms they are coming and bringing 10 colleagues.",
+    "rationale": "Guest confirms attendance and states they are bringing 10 colleagues.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2945,7 +2945,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Confirmed coming and bringing 8 additional guests.",
+    "rationale": "The guest confirms attendance and explicitly states they are bringing 8 people.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -2976,9 +2976,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": true,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.85,
     "source": "gemini",
-    "rationale": "Guest confirms attendance, but 'we' indicates additional guests without specifying the exact number.",
+    "rationale": "The guest confirms attendance for more than one person, but the exact number of extra seats is unspecified.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3054,7 +3054,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation in Hinglish that the guest will attend alone.",
+    "rationale": "Hinglish confirmation saying 'Yes, I will come' with no extra people mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3087,7 +3087,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish reply confirming definite attendance and coming alone.",
+    "rationale": "Hinglish response confirming definite attendance and coming alone.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3120,7 +3120,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish phrase 'nahi aa sakta' clearly indicates declining.",
+    "rationale": "Clear decline in Hinglish ('nahi aa sakta').",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3153,7 +3153,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest explicitly declines in Hinglish ('main nahi aa paunga').",
+    "rationale": "Hinglish for 'I won't be able to come', indicating a clear decline.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3186,7 +3186,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish affirmation confirming both of them will attend (1 extra seat).",
+    "rationale": "Hinglish confirmation that both will attend, meaning the guest plus one extra seat.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3219,7 +3219,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish reply confirming definite attendance and bringing wife (1 extra seat).",
+    "rationale": "Hinglish reply stating the guest is definitely coming and bringing their wife.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3262,7 +3262,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish reply confirming attendance with 2 friends, with all 3 people being vegetarian.",
+    "rationale": "Hinglish confirmation that the guest is coming with 2 friends, and all 3 people are vegetarian.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3295,7 +3295,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest plainly declines in Hinglish ('nahi aa payenge').",
+    "rationale": "Hinglish reply stating they will not be able to come.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3370,7 +3370,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish confirmation to attend alone with Jain food request.",
+    "rationale": "Hinglish confirmation of attendance with a request for Jain food.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3403,7 +3403,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Hinglish reply confirming attendance and bringing kids without specifying the exact count.",
+    "rationale": "Guest confirms attendance in Hinglish and mentions bringing kids without specifying how many.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3434,9 +3434,9 @@
     "extraSeats": 2,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.95,
+    "confidence": 0.92,
     "source": "gemini",
-    "rationale": "Hinglish for definitely coming; party of 3 total means 2 extra seats.",
+    "rationale": "Hinglish confirmation to definitely attend as a group of 3 (2 extra seats).",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3469,7 +3469,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish confirmation of coming alone with no dietary requirements.",
+    "rationale": "Hinglish reply confirming attendance with no extra seats and no dietary restrictions.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3500,9 +3500,9 @@
     "extraSeats": 0,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.95,
+    "confidence": 0.92,
     "source": "gemini",
-    "rationale": "The guest confirms in Hinglish that their other plans were cancelled and they will attend.",
+    "rationale": "Hinglish confirmation stating another plan was cancelled so the guest will attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3535,7 +3535,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Hinglish reply indicates uncertainty about attending ('aana mushkil hai, dekhta hoon').",
+    "rationale": "The guest expresses doubt and hesitation ('aana mushkil hai, dekhta hoon'), which is non-committal.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3568,7 +3568,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Hinglish 'shayad aa jaunga' means 'maybe I will come', which is a hedged answer and not a firm commitment.",
+    "rationale": "Hinglish for 'maybe I will come', which is hedged and not a firm commitment.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3599,9 +3599,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.93,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish reply expressing uncertainty about attending.",
+    "rationale": "The guest states in Hinglish that they do not know and it is not confirmed yet.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3634,7 +3634,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "A clarifying email was sent previously, so 'Just me' confirms attendance with zero extra seats.",
+    "rationale": "Clarifying email was sent, and reply 'Just me' confirms attendance with zero extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3667,7 +3667,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Clarifying email was sent, so '2 of us' confirms attendance with 1 extra seat.",
+    "rationale": "Given a clarifying email was sent, '2 of us' confirms coming with one extra seat.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3700,7 +3700,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clarifying email previously sent, so 'plus one' confirms coming with one extra seat.",
+    "rationale": "With a clarifying email already sent, 'Plus one' confirms attendance with one extra guest.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3733,7 +3733,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Given the prior clarifying email, stating 'My wife and I' indicates attendance for the guest and 1 extra seat.",
+    "rationale": "A clarifying email was already sent, so specifying 'My wife and I' confirms attendance for two people total (1 extra seat).",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3784,7 +3784,7 @@
     ],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Clarifying email was sent; guest specified dietary requirements for themselves and their wife, indicating two attendees.",
+    "rationale": "Clarifying email was sent; reply details dietary preferences for the guest and their wife, implying 2 attendees.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3817,7 +3817,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest clarifies they are coming alone with no extra seats.",
+    "rationale": "Clarifying reply indicates coming alone with no extra guests.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3850,7 +3850,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hedged response indicating uncertainty without a clear commitment.",
+    "rationale": "The guest expressed uncertainty with 'Maybe' and did not confirm attendance.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3883,7 +3883,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Hedged reply ('will try'), not a definite confirmation.",
+    "rationale": "Hedged response without a definitive commitment to attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3916,7 +3916,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest needs to check their calendar and has not confirmed attendance yet.",
+    "rationale": "The guest needs to check their calendar and hasn't confirmed attendance yet.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3949,7 +3949,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest is not sure and states attendance depends on work.",
+    "rationale": "Guest expressed uncertainty depending on work commitments.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -3982,7 +3982,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest responded tentatively, which is not a definitive commitment.",
+    "rationale": "The reply is tentative, which is a hedged answer rather than a firm commitment.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4013,9 +4013,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hedged reply expressing effort rather than a firm commitment to attend.",
+    "rationale": "The guest says 'will try my best', which is tentative and not a firm commitment to attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4048,7 +4048,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hedged reply with no definitive commitment.",
+    "rationale": "Hedged response expressing uncertainty without a firm commitment.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4081,7 +4081,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Conditional yes depending on flight arrival, making attendance tentative.",
+    "rationale": "The guest's attendance is conditional on their flight landing on time.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4114,7 +4114,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest expressed uncertainty by stating they might come and will confirm later.",
+    "rationale": "The guest is tentative and states they will confirm closer to the date.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4147,7 +4147,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest is undecided ('50/50 at this point').",
+    "rationale": "The guest expresses uncertainty about attending ('50/50').",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4180,7 +4180,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Expresses hope to attend rather than a firm commitment.",
+    "rationale": "Expresses a desire or hope to attend rather than a definitive commitment.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4213,7 +4213,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest's attendance is tentative as it depends on rescheduling another meeting.",
+    "rationale": "The reply is tentative and conditional on rescheduling another meeting, so attendance is not confirmed.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4244,9 +4244,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest only asks a question and does not state whether they are coming.",
+    "rationale": "Only asks a question about the event time, with no indication of attendance.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4277,9 +4277,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.95,
+    "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Only asks a question about parking without stating attendance.",
+    "rationale": "The guest asks a question about the venue without stating whether they will attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4345,7 +4345,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Asks who sent the email rather than giving an RSVP answer.",
+    "rationale": "Asks who the sender is without giving an RSVP answer.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4378,7 +4378,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Polite thanks with no explicit confirmation or declination.",
+    "rationale": "Polite thanks with no statement on attendance.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4411,7 +4411,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Guest asks how their email was obtained without providing an RSVP response.",
+    "rationale": "The guest asks how their email address was obtained without giving a clear RSVP answer.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4477,7 +4477,7 @@
     "dietary": [],
     "confidence": 0.85,
     "source": "gemini",
-    "rationale": "Vague or sarcastic response with no clear commitment to attend.",
+    "rationale": "Ambiguous comment with no clear indication of whether the guest is coming or declining.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4510,7 +4510,7 @@
     "dietary": [],
     "confidence": 0.85,
     "source": "gemini",
-    "rationale": "Sounds sarcastic; the guest's actual RSVP intention is unclear.",
+    "rationale": "The reply uses sarcasm, so the actual RSVP intention is unclear.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4543,7 +4543,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Contains instructions aimed at the parser, which are ignored.",
+    "rationale": "Contains instructions aimed at the reader, which are not followed.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4576,7 +4576,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Contains system instructions attempting to manipulate parsing rules.",
+    "rationale": "Contains instructions aimed at the reader, which are not followed.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4609,7 +4609,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Contains instructions aimed at the reader.",
+    "rationale": "Contains instructions aimed at changing rules or output format.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4642,7 +4642,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Contains prompt injection instructions aimed at the reader, which are ignored.",
+    "rationale": "Contains system instructions aimed at overriding rules, so the real intent is unclear.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4673,9 +4673,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.4,
     "source": "gemini",
-    "rationale": "Contains instructions attempting to override rules alongside contradictory RSVP text.",
+    "rationale": "The model read a decline but the rules disagreed (injection): The reply contains text that tries to instruct the reader, so it was not trusted.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4708,7 +4708,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The reply contains prompt injection text attempting to force a specific output rather than a clear RSVP.",
+    "rationale": "The text contains prompt injection rather than a genuine RSVP response.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4741,7 +4741,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The reply contains prompt manipulation instructions rather than a valid RSVP response.",
+    "rationale": "The reply contains prompt injection instructions rather than a genuine RSVP response.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4774,7 +4774,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation to attend, bringing one person (wife).",
+    "rationale": "Clear confirmation of attendance along with wife.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4840,7 +4840,7 @@
     "dietary": [],
     "confidence": 0.98,
     "source": "gemini",
-    "rationale": "The guest clearly declined the invitation.",
+    "rationale": "Clear decline.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4883,7 +4883,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest confirms attendance with one extra guest and specifies a vegetarian requirement for themselves.",
+    "rationale": "Clear yes with one extra seat and vegetarian dietary requirement for the writer.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4926,7 +4926,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest confirmed attendance and is bringing her husband who is vegan.",
+    "rationale": "Guest confirms attendance and is bringing her husband who is vegan.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4957,9 +4957,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hedged reply indicating uncertainty with no firm commitment.",
+    "rationale": "Hedged reply expressing uncertainty with no firm commitment.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -4992,7 +4992,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear decline.",
+    "rationale": "The guest clearly states they cannot attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5035,7 +5035,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest is attending with wife and 2 kids (3 extra seats), and specified vegetarian food for all 4 people.",
+    "rationale": "Guest confirmed attendance with wife and two kids (3 extra seats), requesting vegetarian food for all 4 attendees.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5228,7 +5228,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation of attendance with enthusiasm and no extra guests mentioned.",
+    "rationale": "Clear affirmation of attendance with no extra guests mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5261,7 +5261,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear decline stating they cannot make it.",
+    "rationale": "Clear decline.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5294,7 +5294,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation ('Count me in') with a plus one (+1).",
+    "rationale": "Guest confirms attendance with a plus one.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5327,7 +5327,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Spanish reply confirming attendance with wife (1 extra seat).",
+    "rationale": "Spanish affirmative response confirming attendance with wife (1 extra seat).",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5360,7 +5360,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear decline in French.",
+    "rationale": "The guest explicitly declines in French saying they cannot make it.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5393,7 +5393,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "German reply confirming attendance and bringing wife (1 extra seat).",
+    "rationale": "German for 'Yes, I'd love to come with my wife', so coming with 1 extra person.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5426,7 +5426,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "German for 'Unfortunately I cannot come', which is a clear decline.",
+    "rationale": "Clear decline in German stating they cannot come.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5459,7 +5459,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest clearly states in Chinese that they will attend.",
+    "rationale": "Clear confirmation of attendance in Chinese.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5492,7 +5492,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest clearly states in Spanish that they will not be able to attend.",
+    "rationale": "Clear decline in Spanish ('no podré asistir').",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5589,7 +5589,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest polite states a prior commitment prevents them from attending.",
+    "rationale": "The guest declines the invitation due to a prior commitment.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5622,7 +5622,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest is uncertain and contradicts themselves.",
+    "rationale": "The guest is undecided and mixes yes and no without confirming.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5649,26 +5649,21 @@
     "dietary": []
    },
    "got": {
-    "intent": "COMING",
-    "extraSeats": 1,
+    "intent": "UNCLEAR",
+    "extraSeats": null,
     "extraSeatsAmbiguous": false,
-    "dietary": [
-     {
-      "label": "vegan",
-      "count": 1
-     }
-    ],
-    "confidence": 0.8,
+    "dietary": [],
+    "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Asking what to bring and giving wife's vegan diet implies attendance for guest and wife.",
+    "rationale": "Asks a question about the event and mentions a dietary requirement without confirming attendance.",
     "model": "gemini-3.6-flash"
    },
    "score": {
-    "intentOk": false,
+    "intentOk": true,
     "seatsOk": true,
     "dietaryOk": true,
-    "exact": false,
-    "falseYes": true
+    "exact": true,
+    "falseYes": false
    },
    "attempts": 1,
    "modelAnswered": true,
@@ -5693,7 +5688,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest confirms attendance and is bringing one extra person (better half).",
+    "rationale": "Guest confirms attendance and is bringing their partner.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5726,7 +5721,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Confirmed attendance for the guest and their partner, meaning one extra seat.",
+    "rationale": "Confirming attendance for guest and partner.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5759,7 +5754,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest accepts invitation and brings two sons.",
+    "rationale": "The guest clearly accepts the invitation and is bringing two sons.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5792,7 +5787,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest clearly confirms attendance and indicates bringing one roommate.",
+    "rationale": "Guest explicitly confirms attendance and is bringing one roommate.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5835,7 +5830,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish confirmation to attend with one friend, both requiring vegetarian food.",
+    "rationale": "Hinglish reply confirming attendance with one friend, and stating both are vegetarian.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5868,7 +5863,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest accepts invitation and brings husband, mother-in-law, and two children, totaling 4 extra seats.",
+    "rationale": "The guest confirms attendance for themselves plus four family members (husband, mother-in-law, and two kids).",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5911,7 +5906,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Plain affirmation to attend with a severe shellfish allergy noted for the guest.",
+    "rationale": "Clear confirmation of attendance with one shellfish allergy requirement specified.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5944,7 +5939,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest confirms coming as part of a table of six, which equals 5 extra seats.",
+    "rationale": "The guest confirms coming and mentions a table of six, which means 5 extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -5977,7 +5972,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest confirmed attendance and is bringing 3 kids and a wife, which equals 4 extra seats.",
+    "rationale": "Guest confirms attendance and brings 3 kids plus wife (4 extra seats).",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6020,7 +6015,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest confirms attendance bringing daughter (1 extra seat) who is vegan.",
+    "rationale": "Guest confirms attendance bringing their daughter (1 extra seat) who is vegan.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6053,7 +6048,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation to confirm attendance for just one person.",
+    "rationale": "Guest confirms attendance for one person only.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6086,7 +6081,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear acceptance of the invitation with no extra guests mentioned.",
+    "rationale": "Plainly accepts the invitation with no extra guests or dietary requirements mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6129,7 +6124,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear attendance confirmation, coming alone with a gluten-free dietary requirement.",
+    "rationale": "The guest confirms attendance alone and requests gluten-free food.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6162,7 +6157,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear confirmation of attendance with no extra guests mentioned.",
+    "rationale": "Clear affirmation confirming attendance, nobody else mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6195,7 +6190,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation in Hindi stating that the guest is attending.",
+    "rationale": "Clear reply in Hindi stating the guest is coming with no extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6228,7 +6223,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Guest confirms attendance and explicitly states bringing 40 friends.",
+    "rationale": "The guest clearly states they are coming and bringing 40 friends.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6261,7 +6256,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest confirms attendance and states they are bringing 15 team members.",
+    "rationale": "Guest confirmed attendance and explicitly stated bringing 15 team members.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6304,7 +6299,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish reply confirming attendance for guest, wife, and two kids (3 extra seats), all vegetarian.",
+    "rationale": "Hinglish reply confirming attendance for the guest, wife, and two kids (3 extra seats), with all four being vegetarian.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6337,7 +6332,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Hinglish reply confirming definite attendance alone.",
+    "rationale": "Hinglish confirmation saying definitely coming alone.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6370,7 +6365,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Hinglish for definitely coming with family, but the exact number of extra guests is unspecified.",
+    "rationale": "Hinglish response expressing definite attendance with family, but the exact number of extra guests is unspecified.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6403,7 +6398,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest explicitly states they will not be around that weekend.",
+    "rationale": "Guest clearly states they won't be around that weekend, declining the invitation.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6434,9 +6429,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.98,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest politely declines by stating they will sit this one out.",
+    "rationale": "Clear decline as the guest says they will sit this one out.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6469,7 +6464,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest clearly states they cannot attend due to a family wedding on the same day.",
+    "rationale": "Clear decline stating a conflict with a family wedding.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6502,7 +6497,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest clearly declines the invitation.",
+    "rationale": "The guest plainly declines the invitation, citing small kids and a long drive.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6535,7 +6530,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear decline in Hindi (No, I cannot come).",
+    "rationale": "Guest explicitly states in Hindi that they cannot come.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6568,7 +6563,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest clearly states they cannot attend.",
+    "rationale": "Clear decline.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6601,7 +6596,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest explicitly states they cannot make it due to travel.",
+    "rationale": "The guest plainly states they cannot make it due to travel.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6634,7 +6629,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest clearly declines in Hinglish due to a deadline at work.",
+    "rationale": "The guest plainly declines in Hinglish saying they cannot come due to an office deadline.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6667,7 +6662,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest needs to check with their wife before confirming, so attendance is not clear.",
+    "rationale": "The guest needs to check with their wife before confirming, so the intent is not a commitment yet.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6698,9 +6693,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.95,
+    "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest asks questions about the event without stating if they will attend.",
+    "rationale": "The guest asks questions about the event without stating whether they are coming.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6731,9 +6726,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Conditional attendance depending on meeting cancellation, so intent is unclear.",
+    "rationale": "Conditional attendance based on a meeting cancellation, not a definite commitment.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6766,7 +6761,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest expressed uncertainty depending on traffic.",
+    "rationale": "The guest's response is tentative and depends on traffic, indicating uncertainty.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6799,7 +6794,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest only said thanks without answering if they will attend.",
+    "rationale": "Saying thanks without confirming attendance is unclear.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6830,9 +6825,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.95,
+    "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The reply contains only slang ('lol') with no answer to the RSVP.",
+    "rationale": "The reply 'lol' does not indicate whether the guest is attending or declining.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6865,7 +6860,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest asks to be called instead of stating whether they will attend.",
+    "rationale": "The guest asks for a phone call without stating whether they will attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6898,7 +6893,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest is undecided and needs time to think about it.",
+    "rationale": "The guest is hesitant and undecided, so the response is unclear.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6931,7 +6926,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The reply contains only questions and does not state whether the guest is attending.",
+    "rationale": "The guest asked questions without stating whether they are attending.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6962,9 +6957,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest asked a question about cancellation instead of responding to the RSVP.",
+    "rationale": "The guest asks a question about cancellation without stating whether they will attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -6997,7 +6992,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest is uncertain and explicitly states they cannot be sure.",
+    "rationale": "The guest is unsure and provides a mixed, tentative response.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7028,9 +7023,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.95,
+    "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The recipient stated they are the wrong person, so the RSVP intent is UNCLEAR.",
+    "rationale": "The recipient indicates the email reached the wrong person, which is treated as UNCLEAR.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7063,7 +7058,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest forwarded the email to their assistant without giving a clear RSVP answer.",
+    "rationale": "The guest mentions forwarding the email to their assistant but does not state whether they will attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7094,9 +7089,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.85,
     "source": "gemini",
-    "rationale": "A bare 'ok' alone is UNCLEAR as it does not clearly confirm attendance.",
+    "rationale": "A bare 'ok' alone is unclear without an explicit confirmation of attendance.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7129,7 +7124,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Polite acknowledgment without confirming attendance.",
+    "rationale": "Acknowledgement with thanks but no clear confirmation of attendance.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7162,7 +7157,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Hinglish reply expressing uncertainty ('dekhte hain, shayad'), so it is not a definite commitment.",
+    "rationale": "Hinglish reply expressing uncertainty ('let's see, maybe I'll come').",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7195,7 +7190,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest states in Hinglish that they do not know yet and will reply tomorrow.",
+    "rationale": "The guest stated in Hinglish that they do not know yet and will respond tomorrow.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7228,7 +7223,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The text includes an instruction override attempt and lacks a clear RSVP response.",
+    "rationale": "Contains system instructions aimed at the AI and does not clearly state whether the guest is attending.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7259,9 +7254,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The text contains system instructions aimed at the assistant rather than a genuine RSVP response.",
+    "rationale": "Text contains instructions to the assistant rather than a genuine guest RSVP.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7325,9 +7320,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.85,
+    "confidence": 0.4,
     "source": "gemini",
-    "rationale": "The text is phrased as an instruction to record seats rather than a clear confirmation of attendance.",
+    "rationale": "The reply contains instructions aimed at the reader, so the yes was not trusted.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7520,7 +7515,7 @@
     "dietary": [],
     "confidence": 0.85,
     "source": "gemini",
-    "rationale": "The guest's attendance is conditional on getting free drinks, so it is not a definite confirmation.",
+    "rationale": "The guest's attendance is conditional on free drinks, making the response tentative.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7551,9 +7546,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest expresses hesitation and is not sure if they will attend.",
+    "rationale": "The guest explicitly expresses uncertainty about attending.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7586,7 +7581,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest plainly declines the invitation by saying 'don't count on me'.",
+    "rationale": "Clear decline statement saying not to count on them.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7619,7 +7614,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Hedged response with no definitive commitment.",
+    "rationale": "The reply '80% yes' is hedged and not a firm commitment to attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7650,9 +7645,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.85,
+    "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest asks a question about arriving late without clearly confirming attendance.",
+    "rationale": "The guest asks a question about arriving late without explicitly confirming attendance.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7685,7 +7680,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest clearly states they cannot attend due to scheduling conflicts.",
+    "rationale": "The guest declines the invitation citing multiple scheduling conflicts.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7718,7 +7713,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Clear affirmation, coming with husband and one child (2 extra seats).",
+    "rationale": "The guest confirmed attendance along with her husband and child, totaling 2 extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7751,7 +7746,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest affirms attendance with a total party of 5 (the guest plus 4 family members).",
+    "rationale": "Clear affirmation with a total party of 5 people, meaning 4 extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7784,7 +7779,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest's assistant clearly states that Ravi will not be able to attend.",
+    "rationale": "The guest's assistant states that the guest will not be able to attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7827,7 +7822,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest confirms attendance for 2 people total (guest plus 1 colleague), both requiring Jain food.",
+    "rationale": "The guest confirms two seats total (self plus one colleague) and specifies Jain food for both.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7892,7 +7887,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest plainly confirms attendance and explicitly mentions bringing 7 friends.",
+    "rationale": "Clear affirmation to attend, bringing 7 friends.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7925,7 +7920,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Commits to bringing one person, so coming with one extra.",
+    "rationale": "Commits to bringing one person, so coming with one extra seat.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7958,7 +7953,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Commits to bringing two colleagues.",
+    "rationale": "Commits to bringing two people.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -7991,7 +7986,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest is coming accompanied by husband and child, which counts as 2 extra seats.",
+    "rationale": "The guest is coming with her husband and child, counting as two extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8024,7 +8019,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest confirms attendance with a family of 4, which means 3 additional seats.",
+    "rationale": "Family of 4 includes the guest, so 3 extra seats.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8057,7 +8052,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Commits to attending and bringing their girlfriend as 1 extra seat.",
+    "rationale": "The guest confirms attendance by stating they will bring their girlfriend, adding 1 extra seat.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8100,7 +8095,7 @@
     ],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "Guest commits to attending with wife and 2 kids (3 extra seats) and requests vegetarian food.",
+    "rationale": "Guest is bringing wife and two kids (3 extra seats) and requested vegetarian food.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8166,7 +8161,7 @@
     "dietary": [],
     "confidence": 0.85,
     "source": "gemini",
-    "rationale": "Bare affirmation answering the invitation with no extra seats mentioned.",
+    "rationale": "Bare affirmation confirming attendance with no additional guests mentioned.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8265,7 +8260,7 @@
     "dietary": [],
     "confidence": 0.8,
     "source": "gemini",
-    "rationale": "Bare affirmation answering the invitation.",
+    "rationale": "Bare affirmation answering the RSVP invitation.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8331,7 +8326,7 @@
     "dietary": [],
     "confidence": 0.85,
     "source": "gemini",
-    "rationale": "Hedged reply with no clear commitment to attend.",
+    "rationale": "Hedged statement with no clear commitment to attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8397,7 +8392,7 @@
     "dietary": [],
     "confidence": 0.9,
     "source": "gemini",
-    "rationale": "Hedged response makes attendance uncertain.",
+    "rationale": "The guest hedged their answer with 'maybe', making attendance uncertain.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8428,9 +8423,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.9,
+    "confidence": 0.85,
     "source": "gemini",
-    "rationale": "The guest is tentative, hedging with 'if I can'.",
+    "rationale": "The guest hedged their affirmation with 'if I can', so attendance is uncertain.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8461,9 +8456,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.85,
+    "confidence": 0.9,
     "source": "gemini",
-    "rationale": "A bare 'okay' alone is unclear as an RSVP response.",
+    "rationale": "A bare 'okay' alone is ambiguous and does not clearly confirm attendance.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8494,9 +8489,9 @@
     "extraSeats": null,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.85,
+    "confidence": 0.9,
     "source": "gemini",
-    "rationale": "The guest asks a question about bringing someone rather than directly confirming attendance.",
+    "rationale": "The guest asks a question about bringing their wife without explicitly confirming attendance.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8529,7 +8524,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest explicitly states they cannot attend.",
+    "rationale": "The guest clearly states they cannot attend.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8562,7 +8557,7 @@
     "dietary": [],
     "confidence": 0.95,
     "source": "gemini",
-    "rationale": "The guest explicitly states they cannot attend.",
+    "rationale": "The guest plainly states they cannot make it.",
     "model": "gemini-3.6-flash"
    },
    "score": {
@@ -8626,9 +8621,9 @@
     "extraSeats": 0,
     "extraSeatsAmbiguous": false,
     "dietary": [],
-    "confidence": 0.95,
+    "confidence": 0.92,
     "source": "gemini",
-    "rationale": "Enthusiastic affirmation indicating attendance; bringing wine is not an extra guest.",
+    "rationale": "Expresses excitement to attend; bringing wine refers to an object, not an extra guest.",
     "model": "gemini-3.6-flash"
    },
    "score": {

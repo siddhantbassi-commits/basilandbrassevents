@@ -84,7 +84,7 @@ export interface HealthReport { ok: boolean; db: boolean; ai: boolean; mail: { m
 // ---------------------------------------------------------------- constants
 
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
-const UPLOADS_PER_HOUR = 20;
+const UPLOADS_PER_HOUR = 200;
 const REPLIES_PER_MINUTE = 120;
 const ROSTER_PROBLEM_MAILS_PER_HOST_PER_HOUR = 3;
 const MAX_REPLIES_PER_GUEST = 25;
