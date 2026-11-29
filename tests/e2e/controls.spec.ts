@@ -14,11 +14,11 @@ async function audit(page: Page, url: string): Promise<string[]> {
   const dead: string[] = [];
   page.on("dialog", (d) => d.dismiss().catch(() => undefined));
   await page.goto(url, { waitUntil: "domcontentloaded" });
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  await page.waitForTimeout(700);
   const count = await page.locator(SELECTOR).count();
   for (let i = 0; i < count; i++) {
     await page.goto(url, { waitUntil: "domcontentloaded" });
-    await page.waitForLoadState("networkidle").catch(() => undefined);
+    await page.waitForTimeout(700);
     const el = page.locator(SELECTOR).nth(i);
     if (!(await el.isVisible().catch(() => false))) continue;
     const info = await el.evaluate((e) => ({

@@ -7,10 +7,12 @@ for (const route of ROUTES) {
     const res = await page.goto(route, { waitUntil: "domcontentloaded" });
     expect(res?.status(), `${route} status`).toBeLessThan(400);
     await expect(page.locator("main")).toBeVisible();
-    await page.waitForLoadState("networkidle").catch(() => undefined);
+    await page.waitForTimeout(700);
     await noHorizontalScroll(page);
     expect(await page.locator("h1").count(), "has an h1").toBeGreaterThan(0);
-    expect(errors, errors.join("\n")).toEqual([]);
+    // the Trust page deliberately sends a bad file to prove the server refuses it, which the browser logs as a failed request
+    const real = route === "/trust" ? errors.filter((e) => !/status of (400|413|415|422)/.test(e)) : errors;
+    expect(real, real.join("\n")).toEqual([]);
   });
 }
 

@@ -1,6 +1,7 @@
 import { expect, type Page, type ConsoleMessage } from "@playwright/test";
 import path from "node:path";
 import fs from "node:fs";
+import { buildRosterXlsx } from "../helpers/xlsx";
 
 export const ROUTES = ["/", "/green-room", "/events", "/mail", "/insights", "/ask", "/how-it-works", "/trust", "/api-docs", "/help", "/privacy", "/demo"];
 
@@ -23,8 +24,7 @@ export function watchErrors(page: Page): string[] {
 }
 
 /** Builds a roster in a temp file using the project's own test helper. */
-export async function writeRoster(name: string, opts: Parameters<typeof import("../helpers/xlsx").buildRosterXlsx>[0]): Promise<string> {
-  const { buildRosterXlsx } = await import("../helpers/xlsx");
+export async function writeRoster(name: string, opts: Parameters<typeof buildRosterXlsx>[0]): Promise<string> {
   const bytes = await buildRosterXlsx(opts);
   const dir = path.join(process.cwd(), "test-results", "rosters");
   fs.mkdirSync(dir, { recursive: true });

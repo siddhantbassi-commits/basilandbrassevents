@@ -31,8 +31,9 @@ export async function fetchReadings(runId: string): Promise<ReadingsData | null>
   }
 }
 
-export function useReadings(runId: string, refreshKey: unknown): ReadingsData | null {
-  const [data, setData] = useState<ReadingsData | null>(null);
+/** undefined while the first answer is awaited, null when the endpoint is unavailable. */
+export function useReadings(runId: string, refreshKey: unknown): ReadingsData | null | undefined {
+  const [data, setData] = useState<ReadingsData | null | undefined>(undefined);
   const load = useCallback(async () => { setData(await fetchReadings(runId)); }, [runId]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, [load, refreshKey]);

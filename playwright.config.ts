@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * Browser tests use the Chrome already installed on the machine (channel "chrome"), so nothing is downloaded.
  *   E2E_BASE_URL=https://basilandbrassevents.vercel.app npx playwright test     (against a live site)
- *   npx playwright test                                                          (starts a local server on an in-memory database, sandbox mail)
+ *   npx next build && npx playwright test                                       (serves the production build locally on an in-memory database, sandbox mail)
  */
 const external = process.env.E2E_BASE_URL;
 const port = Number(process.env.E2E_PORT ?? 3400);
@@ -24,7 +24,7 @@ export default defineConfig({
   webServer: external
     ? undefined
     : {
-        command: `npx next dev -p ${port}`,
+        command: `npx next start -p ${port}`,
         url: `http://localhost:${port}/api/health`,
         reuseExistingServer: true,
         timeout: 120_000,

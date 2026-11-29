@@ -414,6 +414,34 @@ export function buildOpenApiDocument(origin = ""): Obj {
           responses: { "200": { description: "Health report.", content: jsonContent(ref("Health"), { ok: true, db: true, ai: true, mail: { mode: "sandbox", smtp: false, imap: false }, commit: "a1b2c3d", service: "curtain-call", time: "2026-11-29T10:00:00.000Z" }) } },
         },
       },
+      "/api/ask": {
+        post: {
+          operationId: "ask", summary: "Ask a question about the events (read-only)", tags: ["System"],
+          description: "Plain-English question answered by Gemini through three read-only lookups (list runs, get one run, get messages). Nothing it can reach changes anything. 20 questions per hour per client. If the model is unavailable the answer is `{ ok: true, resting: true, message }`, never a 500.",
+          requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["question"], properties: { question: { type: "string", maxLength: 500 } } }, example: { question: "Who is still silent?" } } } },
+          responses: {
+            "200": { description: "An answer with the evidence it looked at, or a resting notice.", content: { "application/json": { schema: { type: "object" }, example: { ok: true, resting: false, answer: "Two guests have not replied: Meera Iyer and Dev Malhotra.", evidence: [], model: "gemini-flash-latest", remaining: 19 } } } },
+            "400": errRef("Missing, too short or too long question, or the body is not JSON."),
+            "429": errRef("More than 20 questions this hour."),
+            "500": errRef("Unexpected failure."),
+          },
+        },
+      },
+      "/api/ask/readings": {
+        get: {
+          operationId: "askReadings", summary: "What was understood from each reply (read-only)", tags: ["Events"],
+          description: "Feeds the Why this number panel: for each reply the intent, seats, dietary needs, confidence and whether Gemini or the rules list read it, plus the host's hand-made decisions, from the audit log.",
+          parameters: [{ name: "run", in: "query", required: true, description: "The runId (or an event id such as EV-01).", schema: { type: "string" } }],
+          responses: { "200": { description: "Readings and decisions.", content: { "application/json": { schema: { type: "object" } } } }, "404": errRef("No such event."), "500": errRef("Unexpected failure.") },
+        },
+      },
+      "/api/demo": {
+        get: {
+          operationId: "demoRoster", summary: "The sample show's roster (.xlsx)", tags: ["System"],
+          description: "Builds and returns a 40-guest sample roster on example.com addresses. It creates nothing and sends nothing.",
+          responses: { "200": { description: "An .xlsx workbook.", content: { [XLSX]: { schema: { type: "string", contentEncoding: "binary" } } } }, "500": errRef("Unexpected failure.") },
+        },
+      },
       "/api/openapi.json": {
         get: { operationId: "openapi", summary: "This document", tags: ["System"], responses: { "200": { description: "The OpenAPI 3.1 document.", content: { "application/json": { schema: { type: "object" } } } }, ...stdErrors() } },
       },

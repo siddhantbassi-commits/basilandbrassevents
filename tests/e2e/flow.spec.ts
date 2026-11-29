@@ -31,8 +31,13 @@ test("upload a valid roster from the home page, land on the event page, watch it
   // a guest replies through the API; the page picks it up on its own
   const r = await request.post(`/api/events/${runId}/replies`, { data: { guest_id: "G002", body: "Yes, I will come with my wife. We are both vegetarian." } });
   expect(r.ok()).toBeTruthy();
-  await expect(page.getByText(/Rohan/).first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(/vegetarian/i).first()).toBeVisible({ timeout: 20_000 });
+  // the page picks the reply up on its own (no reload): the guest picker shows the new status
+  await expect(page.locator('option[value="G002"]').first()).toHaveText(/attending/i, { timeout: 25_000 });
+  await expect(page.getByTestId("room-svg").first()).toBeVisible();
+  const view = await (await request.get(`/api/events/${runId}`)).json();
+  const g2 = view.outcome.rows.find((x: { guestId: string }) => x.guestId === "G002");
+  expect(g2.seats).toBe(2);
+  expect(JSON.stringify(g2.dietary)).toMatch(/vegetarian/);
   expect(errors, errors.join("\n")).toEqual([]);
 });
 

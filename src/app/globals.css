@@ -45,6 +45,29 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-curtain: cubic-bezier(0.7, 0, 0.2, 1);
   --dur-fast: 160ms; --dur: 320ms; --dur-slow: 900ms;
+  /* added by the theatre (Agent E): text-safe status inks and stage surfaces */
+  --attending-text: #86d9a0;
+  --declined-text: #b4b6c2;
+  --waitlist-text: #f0b366;
+  --noreply-text: #ef8f9d;
+  --pending-text: #9db6ea;
+  --ink-on-brass: #1d1208;
+  --card-line: rgba(42, 26, 29, 0.18);
+  --card-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  /* status inks for use ON the ivory guest card (contrast >= 4.5:1 in both themes) */
+  --on-card-attending: #1d6a38;
+  --on-card-declined: #565868;
+  --on-card-waitlist: #8a4a07;
+  --on-card-noreply: #9a2c3e;
+  --on-card-pending: #34559b;
+  --floor: #170a0d;
+  --floor-2: #220f14;
+  --table-fill: #3a0a17;
+  --table-stroke: #8a6f33;
+  --panel: rgba(28, 14, 18, 0.86);
+  --overlay: rgba(6, 2, 3, 0.72);
+  --nav-h: 64px;
+  --maxw: 1240px;
   color-scheme: dark;
 }
 
@@ -63,6 +86,18 @@
   --brass: #9a7522;
   --brass-bright: #7d5d14;
   --shadow: 0 10px 30px rgba(60, 30, 20, 0.15);
+  --attending-text: #1d6a38;
+  --declined-text: #565868;
+  --waitlist-text: #8a4a07;
+  --noreply-text: #9a2c3e;
+  --pending-text: #34559b;
+  --card-shadow: 0 3px 8px rgba(60, 30, 20, 0.18);
+  --floor: #e4d3b1;
+  --floor-2: #d9c59c;
+  --table-fill: #8a2a40;
+  --table-stroke: #6d4f12;
+  --panel: rgba(255, 250, 240, 0.9);
+  --overlay: rgba(42, 26, 29, 0.55);
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
@@ -88,3 +123,28 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
+
+/* ------------------------------------------------------------------ shell primitives (Agent E) */
+body { display: flex; flex-direction: column; }
+body > main, .cc-main { flex: 1 0 auto; }
+.cc-container { width: 100%; max-width: var(--maxw); margin-inline: auto; padding-inline: var(--gutter); }
+.cc-skip {
+  position: fixed; left: 12px; top: 12px; z-index: 10000; padding: 12px 18px; min-height: 44px;
+  background: var(--brass-bright); color: var(--ink-on-brass); font-weight: 600; border-radius: var(--r-md);
+  transform: translateY(-200%); transition: transform var(--dur-fast) var(--ease); text-decoration: none;
+}
+.cc-skip:focus { transform: none; }
+.cc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 20px;
+  border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: transparent; color: var(--text);
+  font-weight: 600; font-size: 0.95rem; text-decoration: none; transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease);
+}
+.cc-btn:hover { background: color-mix(in srgb, var(--brass) 16%, transparent); border-color: var(--brass); }
+.cc-btn:active { transform: translateY(1px); }
+.cc-btn--primary { background: linear-gradient(180deg, var(--brass-bright), var(--brass)); color: var(--ink-on-brass); border-color: var(--brass-dim); box-shadow: 0 6px 18px rgba(201, 162, 75, 0.25); }
+.cc-btn--primary:hover { background: linear-gradient(180deg, #f0d88e, var(--brass-bright)); }
+:root[data-theme="light"] .cc-btn--primary { color: #fff; background: linear-gradient(180deg, #7a1a33, var(--velvet)); border-color: var(--velvet-deep); box-shadow: 0 6px 18px rgba(91, 17, 36, 0.28); }
+:root[data-theme="light"] .cc-btn--primary:hover { background: linear-gradient(180deg, #8b2140, #6a1429); }
+.cc-btn--sm { min-height: 44px; padding: 8px 14px; font-size: 0.875rem; }
+.cc-kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.5; text-align: center; color: var(--text); background: color-mix(in srgb, var(--bg-sunken) 70%, transparent); }
+.cc-eyebrow { font-family: var(--font-body); font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--brass-bright); font-weight: 600; margin: 0 0 var(--s3); }

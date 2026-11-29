@@ -9,17 +9,17 @@ export function StatusChip({ status, extra }: { status: GuestStatus; extra?: str
   const cls = status === "ATTENDING" ? "attending" : status === "DECLINED" ? "declined" : status === "WAITLISTED" ? "waitlisted" : "noreply";
   const Icon = status === "ATTENDING" ? CheckCircle2 : status === "DECLINED" ? XCircle : status === "WAITLISTED" ? Clock : Mail;
   return (
-    <span className={`cc-chip cc-chip--${cls}`}>
+    <span className={`cx-chip cx-chip--${cls}`}>
       <Icon size={14} aria-hidden="true" />
       {STATUS_LABEL[status]}
-      {extra ? <span className="cc-muted"> {extra}</span> : null}
+      {extra ? <span className="cx-muted"> {extra}</span> : null}
     </span>
   );
 }
 
 export function Chip({ tone = "brass", icon, children }: { tone?: "brass" | "pending" | "danger" | "attending" | "waitlisted" | "noreply" | "declined"; icon?: ReactNode; children: ReactNode }) {
   return (
-    <span className={`cc-chip cc-chip--${tone}`}>
+    <span className={`cx-chip cx-chip--${tone}`}>
       {icon}
       {children}
     </span>
@@ -29,7 +29,7 @@ export function Chip({ tone = "brass", icon, children }: { tone?: "brass" | "pen
 export function Notice({ tone = "info", title, children, role }: { tone?: "ok" | "warn" | "error" | "info"; title?: string; children?: ReactNode; role?: "status" | "alert" }) {
   const Icon = tone === "ok" ? CheckCircle2 : tone === "warn" ? AlertTriangle : tone === "error" ? XCircle : Info;
   return (
-    <div className={`cc-note ${tone === "info" ? "" : `cc-note--${tone}`}`} role={role}>
+    <div className={`cx-note ${tone === "info" ? "" : `cx-note--${tone}`}`} role={role}>
       <Icon size={20} aria-hidden="true" />
       <div>
         {title ? <p><strong>{title}</strong></p> : null}
@@ -41,8 +41,8 @@ export function Notice({ tone = "info", title, children, role }: { tone?: "ok" |
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <span className="cc-row" role="status" style={{ gap: 8 }}>
-      <Loader2 size={18} className="cc-spin" aria-hidden="true" />
+    <span className="cx-row" role="status" style={{ gap: 8 }}>
+      <Loader2 size={18} className="cx-spin" aria-hidden="true" />
       <span>{label ?? "Loading"}</span>
     </span>
   );
@@ -54,7 +54,7 @@ export function useAnnouncer() {
   const announce = useCallback((tone: "ok" | "error", text: string) => setMsg({ tone, text }), []);
   const clear = useCallback(() => setMsg(null), []);
   const region = (
-    <div className="cc-live" role={msg?.tone === "error" ? "alert" : "status"} aria-live={msg?.tone === "error" ? "assertive" : "polite"} aria-atomic="true">
+    <div className="cx-live" role={msg?.tone === "error" ? "alert" : "status"} aria-live={msg?.tone === "error" ? "assertive" : "polite"} aria-atomic="true">
       {msg ? <Notice tone={msg.tone === "ok" ? "ok" : "error"}>{msg.text}</Notice> : null}
     </div>
   );
@@ -89,24 +89,24 @@ export function Modal({ open, onClose, title, titleId, variant = "dialog", child
   const backdrop = (e: React.MouseEvent<HTMLDialogElement>) => { if (e.target === ref.current) onClose(); };
   if (variant === "drawer") {
     return (
-      <dialog ref={ref} className="cc-drawer" aria-labelledby={titleId} onClick={backdrop}>
-        <div className="cc-drawer__head">
+      <dialog ref={ref} className="cx-drawer" aria-labelledby={titleId} onClick={backdrop}>
+        <div className="cx-drawer__head">
           <div>
             <h2 id={titleId} style={{ margin: 0 }}>{title}</h2>
             {subtitle}
           </div>
-          <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /> Close</button>
+          <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={onClose} aria-label="Close"><X size={18} aria-hidden="true" /> Close</button>
         </div>
-        <div className="cc-drawer__body">{open ? children : null}</div>
+        <div className="cx-drawer__body">{open ? children : null}</div>
       </dialog>
     );
   }
   return (
-    <dialog ref={ref} className="cc-dialog" aria-labelledby={titleId} onClick={backdrop}>
-      <div className="cc-dialog__body">
+    <dialog ref={ref} className="cx-dialog" aria-labelledby={titleId} onClick={backdrop}>
+      <div className="cx-dialog__body">
         <h2 id={titleId} style={{ marginTop: 0, fontSize: "1.5rem" }}>{title}</h2>
         {open ? children : null}
-        {footer ? <div className="cc-dialog__foot">{footer}</div> : null}
+        {footer ? <div className="cx-dialog__foot">{footer}</div> : null}
       </div>
     </dialog>
   );
@@ -123,8 +123,8 @@ export function ConfirmDialog({ open, title, titleId, body, confirmLabel, danger
       titleId={titleId}
       footer={
         <>
-          <button type="button" className="cc-btn cc-btn--ghost" onClick={onCancel} autoFocus>Keep things as they are</button>
-          <button type="button" className={`cc-btn ${danger ? "cc-btn--danger" : "cc-btn--gold"}`} onClick={onConfirm} disabled={busy}>{busy ? "Working..." : confirmLabel}</button>
+          <button type="button" className="cx-btn cx-btn--ghost" onClick={onCancel} autoFocus>Keep things as they are</button>
+          <button type="button" className={`cx-btn ${danger ? "cx-btn--danger" : "cx-btn--gold"}`} onClick={onConfirm} disabled={busy}>{busy ? "Working..." : confirmLabel}</button>
         </>
       }
     >

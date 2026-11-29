@@ -26,7 +26,7 @@ function where(i: Issue): string {
 
 function IssueList({ issues, tone }: { issues: Issue[]; tone: "error" | "warn" }) {
   return (
-    <ul className={`cc-issues ${tone === "warn" ? "cc-issues--warn" : ""}`}>
+    <ul className={`cx-issues ${tone === "warn" ? "cx-issues--warn" : ""}`}>
       {issues.map((i, n) => (
         <li key={`${i.code}-${n}`}>
           {where(i) ? <span className="where">{where(i)}</span> : null}
@@ -115,18 +115,18 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
   const Heading = compact ? "h3" : "h2";
 
   return (
-    <section aria-labelledby={headingId} className="cc-rosterupload" data-compact={compact ? "1" : "0"}>
+    <section aria-labelledby={headingId} className="cx-rosterupload" data-compact={compact ? "1" : "0"}>
       <div
-        className={`cc-ticket ${compact ? "cc-ticket--compact" : ""} ${drag ? "cc-ticket--drag" : ""}`}
+        className={`cx-ticket ${compact ? "cx-ticket--compact" : ""} ${drag ? "cx-ticket--drag" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={onDrop}
       >
-        <p className="cc-ticket__admit">Admit one roster</p>
+        <p className="cx-ticket__admit">Admit one roster</p>
         <Heading id={headingId} style={{ fontSize: compact ? "1.4rem" : "2rem" }}>
           {file ? file.name : "Drop your roster on the ticket"}
         </Heading>
-        <p className="cc-muted" style={{ margin: "0 auto var(--s4)", maxWidth: "48ch" }}>
+        <p className="cx-muted" style={{ margin: "0 auto var(--s4)", maxWidth: "48ch" }}>
           {file ? `${(file.size / 1024).toFixed(file.size < 10240 ? 1 : 0)} KB, .xlsx` : "One .xlsx file with a Guests sheet and an Event sheet. It is checked first. Nothing is sent to anyone until you press Send invitations."}
         </p>
         <input
@@ -138,15 +138,15 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
           onChange={(e) => { const f = e.target.files?.[0]; if (f) void check(f); }}
           disabled={busy === "sending"}
         />
-        <div className="cc-row" style={{ justifyContent: "center" }}>
-          <label htmlFor="roster-file" className="cc-btn cc-btn--gold" style={{ cursor: "pointer" }}>
-            <Upload size={18} aria-hidden="true" className="cc-icon" /> {file ? "Choose a different file" : "Choose a file"}
+        <div className="cx-row" style={{ justifyContent: "center" }}>
+          <label htmlFor="roster-file" className="cx-btn cx-btn--gold" style={{ cursor: "pointer" }}>
+            <Upload size={18} aria-hidden="true" className="cx-icon" /> {file ? "Choose a different file" : "Choose a file"}
           </label>
-          <button type="button" className="cc-btn cc-btn--ghost" onClick={() => void trySample()} disabled={busy !== "idle"}>
-            <FlaskConical size={18} aria-hidden="true" className="cc-icon" /> Try the sample roster
+          <button type="button" className="cx-btn cx-btn--ghost" onClick={() => void trySample()} disabled={busy !== "idle"}>
+            <FlaskConical size={18} aria-hidden="true" className="cx-icon" /> Try the sample roster
           </button>
         </div>
-        <p className="cc-small" style={{ margin: "var(--s4) 0 0" }}>
+        <p className="cx-small" style={{ margin: "var(--s4) 0 0" }}>
           <a href="/BasilBrass_Input_Template.xlsx" download><Download size={14} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Download the blank template</a>
         </p>
       </div>
@@ -157,7 +157,7 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
         {sampleError ? <Notice tone="error" role="alert">{sampleError}</Notice> : null}
 
         {checked?.kind === "ready" && busy !== "sending" ? (
-          <div className="cc-panel" data-testid="roster-ready">
+          <div className="cx-panel" data-testid="roster-ready">
             <Notice tone="ok" title={`Ready: ${checked.eventId ?? peek?.eventId ?? "event"}, ${plural(checked.guestCount ?? 0, "guest", "guests")}${peek?.capacity !== undefined ? `, capacity ${peek.capacity}` : ""}`}>
               <p>
                 {peek?.eventName ? <>{peek.eventName}. </> : null}
@@ -171,20 +171,20 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
                 <IssueList issues={checked.warnings} tone="warn" />
               </>
             ) : null}
-            {mailMode === "sandbox" ? <p className="cc-help" style={{ marginTop: "var(--s3)" }}>Mail mode: sandbox. Nothing will leave Curtain Call; every message lands in the Mail Room only.</p> : null}
-            <div className="cc-row" style={{ marginTop: "var(--s4)" }}>
-              <button type="button" className="cc-btn cc-btn--gold" onClick={() => void send()}>
-                <Send size={18} aria-hidden="true" className="cc-icon" /> Send invitations
+            {mailMode === "sandbox" ? <p className="cx-help" style={{ marginTop: "var(--s3)" }}>Mail mode: sandbox. Nothing will leave Basil & Brass Events; every message lands in the Mail Room only.</p> : null}
+            <div className="cx-row" style={{ marginTop: "var(--s4)" }}>
+              <button type="button" className="cx-btn cx-btn--gold" onClick={() => void send()}>
+                <Send size={18} aria-hidden="true" className="cx-icon" /> Send invitations
               </button>
-              <button type="button" className="cc-btn cc-btn--ghost" onClick={reset}>
-                <RefreshCw size={18} aria-hidden="true" className="cc-icon" /> Check another file
+              <button type="button" className="cx-btn cx-btn--ghost" onClick={reset}>
+                <RefreshCw size={18} aria-hidden="true" className="cx-icon" /> Check another file
               </button>
             </div>
           </div>
         ) : null}
 
         {checked?.kind === "problems" && busy !== "sending" ? (
-          <div className="cc-panel" data-testid="roster-problems">
+          <div className="cx-panel" data-testid="roster-problems">
             <Notice tone="error" title={checked.errors.length > 0 ? `${plural(checked.errors.length, "problem", "problems")} found. Nothing was sent to any guest.` : checked.message} role="alert">
               <p>Fix everything below in the spreadsheet, then choose the file again. All problems are listed in one pass.</p>
             </Notice>
@@ -195,9 +195,9 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
                 <IssueList issues={checked.warnings} tone="warn" />
               </>
             ) : null}
-            <div className="cc-row" style={{ marginTop: "var(--s4)" }}>
-              <button type="button" className="cc-btn cc-btn--gold" onClick={reset}>
-                <RefreshCw size={18} aria-hidden="true" className="cc-icon" /> Check another file
+            <div className="cx-row" style={{ marginTop: "var(--s4)" }}>
+              <button type="button" className="cx-btn cx-btn--gold" onClick={reset}>
+                <RefreshCw size={18} aria-hidden="true" className="cx-icon" /> Check another file
               </button>
             </div>
           </div>
@@ -207,34 +207,34 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
           <Notice tone="error" role="alert" title={failure.status === 429 ? "Easy there: too many uploads from this connection." : failure.status === 0 ? "Could not reach the server." : "That did not go through."}>
             <p>{failure.status === 429 ? "The desk limits uploads so a public link cannot be used to flood anyone's inbox. Wait a little while and try again." : failure.message}</p>
             {file && busy === "idle" ? (
-              <div className="cc-row" style={{ marginTop: "var(--s3)" }}>
-                <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => void check(file)}><RefreshCw size={16} aria-hidden="true" /> Try again</button>
+              <div className="cx-row" style={{ marginTop: "var(--s3)" }}>
+                <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => void check(file)}><RefreshCw size={16} aria-hidden="true" /> Try again</button>
               </div>
             ) : null}
           </Notice>
         ) : null}
         {checked?.kind === "problems" && failure?.status === 422 && failure.hostNotified !== undefined ? (
-          <p className="cc-help" style={{ marginTop: "var(--s2)" }}>{failure.hostNotified ? "The host was emailed what is wrong." : "No host address could be read, so nobody was emailed."}</p>
+          <p className="cx-help" style={{ marginTop: "var(--s2)" }}>{failure.hostNotified ? "The host was emailed what is wrong." : "No host address could be read, so nobody was emailed."}</p>
         ) : null}
       </div>
 
-      <details className="cc-advanced" style={{ marginTop: "var(--s4)" }}>
-        <summary className="cc-btn cc-btn--link" style={{ display: "inline-flex" }}><FileSpreadsheet size={16} aria-hidden="true" /> Advanced</summary>
-        <fieldset className="cc-panel cc-panel--tight" style={{ border: "1px solid var(--line)", marginTop: "var(--s2)" }}>
-          <legend className="cc-label" style={{ padding: "0 var(--s2)" }}>Mail mode</legend>
-          <label className="cc-check">
+      <details className="cx-advanced" style={{ marginTop: "var(--s4)" }}>
+        <summary className="cx-btn cx-btn--link" style={{ display: "inline-flex" }}><FileSpreadsheet size={16} aria-hidden="true" /> Advanced</summary>
+        <fieldset className="cx-panel cx-panel--tight" style={{ border: "1px solid var(--line)", marginTop: "var(--s2)" }}>
+          <legend className="cx-label" style={{ padding: "0 var(--s2)" }}>Mail mode</legend>
+          <label className="cx-check">
             <input type="radio" name={`${uid}-mode`} value="live" checked={mailMode === "live"} onChange={() => setMailMode("live")} />
             <span><strong>Live.</strong> Real emails go to real guest addresses. Addresses on reserved test domains (such as example.com) are always kept in the sandbox.</span>
           </label>
-          <label className="cc-check">
+          <label className="cx-check">
             <input type="radio" name={`${uid}-mode`} value="sandbox" checked={mailMode === "sandbox"} onChange={() => setMailMode("sandbox")} />
-            <span><strong>Sandbox.</strong> Nothing leaves Curtain Call. Every message is stored in the Mail Room, so you can watch a whole event play out safely.</span>
+            <span><strong>Sandbox.</strong> Nothing leaves Basil & Brass Events. Every message is stored in the Mail Room, so you can watch a whole event play out safely.</span>
           </label>
-          <p className="cc-help" style={{ marginTop: "var(--s2)" }}>A server set to sandbox stays in sandbox whatever you pick here.</p>
+          <p className="cx-help" style={{ marginTop: "var(--s2)" }}>A server set to sandbox stays in sandbox whatever you pick here.</p>
         </fieldset>
       </details>
       {!compact ? (
-        <p className="cc-help" style={{ marginTop: "var(--s3)" }}>
+        <p className="cx-help" style={{ marginTop: "var(--s3)" }}>
           <CheckCircle2 size={14} aria-hidden="true" style={{ verticalAlign: "-2px", color: "var(--attending)" }} /> Checking a file sends nothing, and a bad file is never half-processed. <XCircle size={14} aria-hidden="true" style={{ verticalAlign: "-2px", color: "var(--danger)" }} /> Problems are listed in full, by sheet, row and column.
         </p>
       ) : null}

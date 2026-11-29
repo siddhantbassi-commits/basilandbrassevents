@@ -1,0 +1,10 @@
+{
+  "name": "Basil & Brass Events",
+  "short_name": "Basil & Brass",
+  "description": "RSVP and headcount desk.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#120709",
+  "theme_color": "#5b1124",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
