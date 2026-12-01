@@ -23,7 +23,7 @@ const PATTERNS: [DietaryLabel, RegExp][] = [
   ["vegan", /\bvegan\b|plant[- ]based/i],
   ["jain", /\bjain\b/i],
   ["eggless", /\begg(less|[- ]free)\b|\bno eggs?\b|without eggs?/i],
-  ["gluten-free", /gluten|celiac|coeliac/i],
+  ["gluten-free", /glut[eo]n|celiac|coeliac/i],
   ["dairy-free", /lactose|dairy[- ]free|\bno dairy\b|dairy allerg|milk allerg/i],
   ["nut allergy", /\bnut(s)?[- ]?(allerg|free)|allerg\w*\s+to\s+(tree\s+)?nuts?|peanut|\bno nuts?\b/i],
   ["shellfish allergy", /shellfish|(prawn|shrimp|seafood)\s+allerg|allerg\w*\s+to\s+(prawns?|shrimp|seafood)/i],
@@ -32,7 +32,7 @@ const PATTERNS: [DietaryLabel, RegExp][] = [
   ["no pork", /\bno pork\b|pork[- ]free|(don'?t|do not|doesn'?t|does not) eat pork/i],
   ["diabetic", /diabet|sugar[- ]free|low[- ]sugar|\bno sugar\b/i],
   // Vegetarian last, and never for "non-veg".
-  ["vegetarian", /(?<!non[- ]?)\bveg(etarian|gie|gies|s)?\b|pure[- ]veg|no meat|meat[- ]free|\bsatvik\b|\bsattvic\b/i],
+  ["vegetarian", /(?<!non[- ]?)\bveg(etarian|gie|gies|s)?\b|\bveg[aei]?t[aei]?r[ia]?ans?\b|pure[- ]veg|no meat|meat[- ]free|\bsatvik\b|\bsattvic\b/i],
 ];
 
 /** Every canonical label mentioned anywhere in a piece of text, in taxonomy order, without duplicates. */

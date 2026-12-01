@@ -121,8 +121,20 @@ function validate(m: ModelOutput): Validated {
 
 // ------------------------------------------------------------------ cross-check
 
-const VETO_FOR_YES = new Set<RulesAnalysis["cause"]>(["hedge", "sarcasm", "injection", "mixed", "declining", "soft_no", "third_yes", "empty", "opt_out", "auto_reply", "misdirected"]);
-const VETO_FOR_NO = new Set<RulesAnalysis["cause"]>(["hedge", "sarcasm", "injection", "mixed", "coming", "misdirected"]);
+const VETO_FOR_YES = new Set<RulesAnalysis["cause"]>(["hedge", "sarcasm", "injection", "code", "mixed", "declining", "soft_no", "third_yes", "empty", "opt_out", "auto_reply", "misdirected", "question"]);
+const VETO_FOR_NO = new Set<RulesAnalysis["cause"]>(["hedge", "sarcasm", "injection", "code", "mixed", "coming", "misdirected", "question", "soft_no", "third_yes"]);
+
+/**
+ * When the rules found nothing at all, a model YES or NO must at least point at words that can mean it, in any
+ * language: a yes-ish word, a verb of coming, a script the rules do not read, or a negation. Gibberish, trivia, jokes
+ * and bare acknowledgements carry none, so a model that was fooled by them still cannot seat or decline anyone.
+ */
+const NON_LATIN = /[\u0370-\u03ff\u0400-\u04ff\u0590-\u06ff\u0900-\u0dff\u0e00-\u0e7f\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+const YES_CUE =
+  /\b(yes|yep|yeah|yup|ya|yea|yess+|sure|definitely|absolutely|certainly|of course|count|coming|come|attend\w*|join\w*|going|see you|game|down|happy|love|delighted|glad|accept\w*|confirm\w*|rsvp|present|aboard|plan|deal|sign|me in|si|s\u00ed|oui|ja|jawohl|sim|claro|vale|da|tak|evet|haan|han|ji|bilkul|zaroor|pakka|aa|aaunga|aaungi|aayenge|aaenge|venir|vengo|voy|ir\u00e9|estar\u00e9|viendrai|komme|vou|sar\u00f2|venire|vengo)\b/i;
+const NO_CUE =
+  /\b(no|non|nein|nahi|nahin|nhi|nem|n\u00e3o|nao|ne|nie|nope|nah|not|never|cannot|decline\w*|pass|miss|regret\w*|unable|leider|desol\u00e9|lo siento|puedo|peux|kann|posso|can'?t|won'?t|couldn'?t)\b|n't\b/i;
+const hasCue = (text: string, kind: "yes" | "no"): boolean => NON_LATIN.test(text) || (kind === "yes" ? YES_CUE : NO_CUE).test(text);
 
 function reading(v: Validated, source: Reading["source"], model?: string): Reading {
   return {
@@ -155,6 +167,9 @@ function crossCheck(v: Validated, rules: RulesAnalysis, text: string, model: str
 
   if (v.intent === "AUTO_REPLY") return cautious("The model saw an automatic reply but the rules did not, so it is treated as unclear.", model);
   if (v.intent === "OPT_OUT") {
+    // The rules read a plain yes: a model that hears "stop" in it is wrong, and silencing a guest cannot be undone.
+    if (rules.cause === "coming" || rules.cause === "hedge") return cautious("The model suspected an opt-out but the rules read an answer about the event, so it is treated as unclear.", model);
+    if (rules.cause === "declining") return { ...rules.reading, model };
     return v.confidence >= 0.8 ? reading(v, "gemini", model) : cautious("The model suspected an opt-out with low confidence, so it is treated as unclear.", model);
   }
   if (v.confidence < MIN_CONFIDENCE) return cautious(`Low confidence (${v.confidence.toFixed(2)}): ${v.rationale}`, model);
@@ -162,7 +177,7 @@ function crossCheck(v: Validated, rules: RulesAnalysis, text: string, model: str
   if (v.intent === "COMING") {
     if (scanInjection(text).flagged) return cautious("The reply contains instructions aimed at the reader, so the yes was not trusted.", model);
     if (VETO_FOR_YES.has(rules.cause)) return cautious(`The model read a yes but the rules found it doubtful (${rules.cause}): ${rules.reading.rationale}`, model);
-    if ((rules.cause === "none" || rules.cause === "question") && v.confidence < 0.85) return cautious("The model read a yes with modest confidence and the rules found no clear yes.", model);
+    if ((rules.cause === "none" || rules.cause === "long") && (v.confidence < 0.85 || !hasCue(text, "yes"))) return cautious("The model read a yes but nothing in the words points to one and the rules found no clear yes.", model);
 
     // Both say coming: compare the seat counts. Any real disagreement becomes "ambiguous" (one clarifying email).
     let result = v;
@@ -179,6 +194,8 @@ function crossCheck(v: Validated, rules: RulesAnalysis, text: string, model: str
 
   if (v.intent === "DECLINING") {
     if (VETO_FOR_NO.has(rules.cause)) return cautious(`The model read a decline but the rules disagreed (${rules.cause}): ${rules.reading.rationale}`, model);
+    // A decline is the one answer that ends all contact, so when the rules did not see it the model needs strong words for it.
+    if (rules.cause !== "declining" && (v.confidence < 0.9 || ((rules.cause === "none" || rules.cause === "long") && !hasCue(text, "no")))) return cautious("The model read a decline that the rules did not see and the words do not clearly say it, so it is treated as unclear.", model);
     return reading(v, "gemini", model);
   }
 

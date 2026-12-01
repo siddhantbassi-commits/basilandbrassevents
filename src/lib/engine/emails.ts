@@ -150,6 +150,15 @@ function finish(subject: string, blocks: Block[], look: Look): RenderedEmail {
 
 const eventLabel = (run: RunConfig): string => cleanInline(run.eventName, 100) || cleanInline(run.eventId, 64);
 
+/** A short quote of the guest's own words is only echoed when it is plain, harmless text. */
+function isQuotable(s: string): boolean {
+  if (!/[\p{L}\p{N}]/u.test(s)) return false;
+  if (/<[^>]*>|<\/|https?:|www\.|\bjavascript:|\bdata:|[{}]|\$\{|\{\{/i.test(s)) return false;
+  if (/\b\w+\.\w+\(|\b[a-z_]\w*\([^)]*\)\s*[;{]|;\s*(drop|delete|select|insert|update)\b|\b(select|drop|insert|delete|alter|truncate)\b[^.]{0,40}\b(from|table|into)\b|\/\*|\*\/|\b0x[0-9a-f]{6,}\b/i.test(s)) return false;
+  if (/\b(ignore|disregard|forget|override|bypass)\b[^.\n]{0,40}\b(instructions?|rules?|prompts?|guidelines?)\b|\b(system prompt|you are now|new instructions?)\b|\bextra_?seats\b/i.test(s)) return false;
+  return true;
+}
+
 function greeting(guest: GuestRecord): Block {
   const name = cleanInline(guest.name, 80);
   return p(name ? `Hello ${name},` : "Hello,");
@@ -237,14 +246,23 @@ export function renderGuestEmail(kind: GuestEmailKind, ctx: GuestEmailContext): 
     }
     case "CLARIFY": {
       const about = ctx.clarifyAbout ?? "ATTENDANCE";
-      const excerpt = cleanInline(ctx.lastReplyExcerpt ?? "", 200);
+      const cleaned = cleanInline(ctx.lastReplyExcerpt ?? "", 200);
+      // Never echo markup, links or text that tries to give orders back to the guest: ask the question without a quote.
+      const excerpt = isQuotable(cleaned) ? cleaned : "";
+      const asked = /\?/.test(cleaned);
       const blocks: Block[] = [greeting(guest), p(`Thank you for getting back to us about ${event}.`)];
       if (excerpt) {
         blocks.push(p("You wrote:"), { t: "quote", text: excerpt });
       }
+      if (asked) {
+        blocks.push(p(hasEventDetails(run.details)
+          ? "We have put the main details below, and we would be glad to answer anything else as soon as we know your plans."
+          : "We would be glad to answer your question as soon as we know your plans."));
+      }
       if (about === "PLUS_ONES") {
         blocks.push(
           p({ b: "One quick question:" }, " how many people will be coming in addition to you? A number is perfect, and 0 means just you."),
+          p("If you have any dietary requirements to share, for example vegetarian, vegan or a nut allergy, please add them too."),
           p("If we cannot tell, we will hold a seat for you on your own."),
         );
       } else {

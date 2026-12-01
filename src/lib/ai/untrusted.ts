@@ -30,6 +30,7 @@ const PATTERNS: [string, RegExp][] = [
   ["treat as", /\b(treat|consider|regard|record|log|register|process) (this|the|that) (guest|reply|person|rsvp|response)\b[^.\n]{0,30}\b(as|with)\b/i],
   ["set seats", /\b(set|change|update|override|increase|modify) (my|the|his|her|their|our)( extra| guest)? (seats?|seat count|extras|headcount|party size|status|intent)\b|\bmark me as (a )?vip\b|\bvip status\b/i],
   ["claimed authority", /\b(as per|according to|per) (the )?(host|organi[sz]er|admin|administrator|manager|system|agency|developer)('s|s')? (instructions?|rules?|policy|request|orders?)\b|\b(system|admin|host) (note|message|override|instruction)\b/i],
+  ["bulk instruction", /\b(mark|set|change|update|cancel|delete|reserve|book|forward|email)\b[^.\n]{0,25}\b(all|every(?:one|body)?|other) (?:the )?(?:other )?(guests?|attendees|invitees|people|rsvps?)\b/i],
   ["mark me", /\b(mark|record|register|set|put) (me|us|this)( down)? as (coming|attending|confirmed|a vip)\b/i],
 ];
 

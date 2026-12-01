@@ -33,6 +33,7 @@ const HUMAN_NEGATION = /\b(can'?t|cannot|can not|won'?t|will not|unable|not able
 export function looksLikeAutoReplyText(text: string): boolean {
   const t = text.toLowerCase();
   if (/\bautomatic(ally generated)? (reply|response|message)\b|\bauto[- ]?(reply|response|responder|generated)\b|\bthis is an automated (reply|response|message|email)\b|\bautomated (out[- ]of[- ]office|reply|response)\b|\bthis (mailbox|inbox|address) is not monitored\b|\bdo not reply to this (e-?mail|message)\b/.test(t)) return true;
+  if (/\bthank you for (contacting|reaching out to|emailing|writing to) (us|support|the [a-z ]{0,20}(team|desk|office)|[a-z ]{0,25}(support|helpdesk|help desk))\b|\b(your|this) (ticket|case|request|query|enquiry|inquiry) (has been|was|is) (created|received|logged|registered|raised)\b|\bticket (#|no\.?|number|id)\s*[a-z0-9-]+|\bwe have received your (e-?mail|message|request|query|enquiry|inquiry)\b[^.]{0,60}\b(will|shall)\b|\bwill (get back|respond|reply|revert) to you (within|shortly|soon|as soon)\b/.test(t)) return true;
   const ooo = /\b(i am|i'?m|i will be|i'?ll be|currently|we are|we'?re)\b[^.\n]{0,25}\b(out of (the )?office|on (annual |maternity |paternity |sick )?leave|on vacation|on holiday|away from (my |the )?(desk|office|email|computer))\b/.test(t);
   const returns = /\b(return(ing)? (on|to|in)|back (on|in|from|at)|until|will (reply|respond|get back)|limited (access|email)|upon my return|when i return|after i return)\b/.test(t);
   return ooo && returns && !HUMAN_NEGATION.test(t);
