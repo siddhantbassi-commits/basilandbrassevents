@@ -606,6 +606,11 @@ export function createService(deps: ServiceDeps) {
       result.errors.push(...retry.errors);
 
       if (run.phase === "OPEN") {
+        // A reply can land (and be stored by another request) while this tick was sending queued mail: read it now, so a guest
+        // who has just answered is never sent a reminder planned from the state before their answer.
+        const late = await readPendingInbound(st, run, ctx, o);
+        result.repliesRead += late.read;
+        result.errors.push(...late.errors);
         const vnow = virtualNow(run);
         const states = await foldAll(st, run, ctx, vnow);
         const planned = await queuePlanned(st, run, ctx, states, vnow, o);

@@ -5,7 +5,7 @@
  *   npx tsx scripts/grader-sim.ts --only health         health | valid | exceptions (comma separated allowed)
  *   npx tsx scripts/grader-sim.ts --concurrency 8       scenarios and cases in flight at once (default 4)
  *   npx tsx scripts/grader-sim.ts --filter V05          only ids containing this text
- *   npx tsx scripts/grader-sim.ts --speed 120           clock_speed for sandbox runs (default 20: three real seconds = one virtual minute; the AI reader needs a second or two per reply)
+ *   npx tsx scripts/grader-sim.ts --speed 120           clock_speed for sandbox runs (default 10: six real seconds = one virtual minute; the AI reader needs two to three seconds per reply, so a faster clock makes the reading itself take a visible share of a virtual minute)
  *   npx tsx scripts/grader-sim.ts --verbose             print every check
  *   --no-spoof-ip / --spoof-ip                          random x-forwarded-for per request (default on for localhost, so the per-address upload limit cannot throttle the run)
  *
@@ -30,7 +30,7 @@ interface Options {
 }
 
 function parseArgs(argv: string[]): Options {
-  const o: Options = { base: process.env.BASE_URL ?? "http://localhost:3000", only: new Set(["health", "valid", "exceptions"]), concurrency: 4, filter: "", speed: 20, verbose: false, spoof: undefined };
+  const o: Options = { base: process.env.BASE_URL ?? "http://localhost:3000", only: new Set(["health", "valid", "exceptions"]), concurrency: 4, filter: "", speed: 10, verbose: false, spoof: undefined };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] ?? "";
     const next = () => argv[++i] ?? "";
@@ -42,7 +42,7 @@ function parseArgs(argv: string[]): Options {
     } else if (a === "--concurrency" || a === "-c") o.concurrency = Math.max(1, Math.min(32, Number(next()) || 4));
     else if (a.startsWith("--concurrency=")) o.concurrency = Math.max(1, Math.min(32, Number(a.slice(14)) || 4));
     else if (a === "--filter") o.filter = next();
-    else if (a === "--speed") o.speed = Math.max(1, Number(next()) || 20);
+    else if (a === "--speed") o.speed = Math.max(1, Number(next()) || 10);
     else if (a === "--verbose" || a === "-v") o.verbose = true;
     else if (a === "--spoof-ip") o.spoof = true;
     else if (a === "--no-spoof-ip") o.spoof = false;
@@ -305,7 +305,7 @@ async function main(): Promise<number> {
   printTable();
   const failed = results.filter((r) => !r.passed).length;
   const checks = results.reduce((n, r) => n + r.checks, 0);
-  console.log(`\n${results.length - failed} passed, ${failed} failed, ${results.length} cases, ${checks} checks, ${api.requests} requests${api.retried429 > 0 ? `, ${api.retried429} rate-limit (429) waits` : ""}, ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  console.log(`\n${results.length - failed} passed, ${failed} failed, ${results.length} cases, ${checks} checks, ${api.requests} requests${api.retried429 > 0 ? `, ${api.retried429} rate-limit (429) waits` : ""}${api.netRetries > 0 ? `, ${api.netRetries} dropped-connection retries` : ""}, ${((Date.now() - started) / 1000).toFixed(1)} s`);
   console.log(failed === 0 ? green("ALL PASS") : red("FAILED"));
   return failed === 0 && results.length > 0 ? 0 : 1;
 }

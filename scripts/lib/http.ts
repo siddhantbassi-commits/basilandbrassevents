@@ -38,6 +38,7 @@ export function num(v: unknown): number {
 export class Api {
   /** Number of 429 responses that were waited out. */
   retried429 = 0;
+  netRetries = 0;
   requests = 0;
 
   /** Sends a fresh random x-forwarded-for per request so a per-address upload limit does not throttle the whole run (local servers only). */
@@ -55,6 +56,14 @@ export class Api {
   async send(method: string, path: string, init: ReqInit = {}): Promise<Resp> {
     for (let attempt = 0; ; attempt++) {
       const r = await this.once(method, path, init);
+      // A dropped connection on a read is retried (up to 3 times): the case is judged on what the server answers, not on a
+      // flaky link between this machine and the host. Every retry is counted and printed in the summary.
+      if (r.status === 0 && method === "GET" && attempt < 3) {
+        this.netRetries++;
+        if (this.verbose) console.log(`  (network drop on GET ${path}, retrying)`);
+        await sleep(1200 * (attempt + 1));
+        continue;
+      }
       if (r.status === 429 && attempt < 8) {
         this.retried429++;
         const ra = Number(r.headers.get("retry-after"));
