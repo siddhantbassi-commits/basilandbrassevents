@@ -2,7 +2,7 @@
  * Records the captioned demo video (about one minute) of the LIVE site as a real browser session.
  *   BASE_URL=https://basilandbrassevents.vercel.app npx tsx scripts/record-demo.ts
  * Everything on screen is the real app: a real roster upload, real replies read by the real reader, the real stage,
- * the real final email. All mail is SANDBOX (nothing is sent to anyone). Captions and a visible cursor are overlaid
+ * the real final email. Add --full for the longer tour of every feature. All mail is SANDBOX (nothing is sent to anyone). Captions and a visible cursor are overlaid
  * for the recording only. Output: docs/demo/basilandbrassevents-demo.webm
  */
 import { chromium, type Page, type Locator, type APIRequestContext } from "@playwright/test";
@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { buildRosterXlsx } from "../tests/helpers/xlsx";
 
+const FULL = process.argv.includes("--full"); // the fuller feature tour (about 85 s) instead of the tight one-minute cut
 const BASE = (process.env.BASE_URL ?? "https://basilandbrassevents.vercel.app").replace(/\/+$/, "");
 const OUT_DIR = path.join(process.cwd(), "docs", "demo");
 const W = 1600;
@@ -93,20 +94,9 @@ async function glide(page: Page, target: Locator, { click = false, steps = 28, p
 }
 
 async function smoothScroll(page: Page, to: number, ms = 1400) {
-  await page.evaluate(
-    ([y, d]) =>
-      new Promise<void>((res) => {
-        const start = window.scrollY, delta = y - start, t0 = performance.now();
-        const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-        const tick = (now: number) => {
-          const p = Math.min(1, (now - t0) / d);
-          window.scrollTo(0, start + delta * ease(p));
-          if (p < 1) requestAnimationFrame(tick); else res();
-        };
-        requestAnimationFrame(tick);
-      }),
-    [to, ms] as const,
-  );
+  // the browser's own smooth scrolling (a hand-written animation would trip the bundler's name helper inside page.evaluate)
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "smooth" }), to);
+  await sleep(ms);
 }
 
 // ---------------------------------------------------------------- the story: roster and replies
@@ -244,6 +234,12 @@ async function main() {
     await sleep(400);
     await cap(page, "Or answer on a one-minute web form", "A personal link in every invitation");
     await sleep(1300);
+    const cal = page.getByRole("link", { name: /add to calendar/i }).or(page.getByRole("button", { name: /add to calendar/i })).first();
+    if (FULL && (await cal.isVisible().catch(() => false))) {
+      await cap(page, "Event details and a calendar invite for every guest");
+      await glide(page, cal, { steps: 22 });
+      await sleep(1500);
+    }
     const yes = page.getByText(/yes, i will be there|yes/i).first();
     await glide(page, yes, { click: true });
     await sleep(500);
@@ -267,31 +263,93 @@ async function main() {
   await glide(page, finalBlock, { steps: 22 }).catch(() => undefined);
   await sleep(2000);
 
-  try {
-  // ---- 6. quick tour: mail room, check-in, client view, needs-you
+  // ---- 6. the tour: caterer brief, mail room, check-in, client view, inbox (and, in the full cut, insights, the map, Ask and Trust)
   const tab = (re: RegExp) => page.getByRole("tab", { name: re }).first();
-  if (await tab(/mail/i).isVisible().catch(() => false)) {
-    await glide(page, tab(/mail/i), { click: true });
-    await cap(page, "Every email, exactly as sent", undefined, true);
-    await sleep(2300);
+  /** Clicks a tab like a person would, then scrolls so the tab bar sits near the top and the panel fills the screen. */
+  const openTab = async (re: RegExp) => {
+    await glide(page, tab(re), { click: true });
+    await sleep(500);
+    const y = await page.evaluate(() => { const el = document.querySelector('[role="tablist"]'); return el ? el.getBoundingClientRect().top + window.scrollY - 96 : 0; });
+    await smoothScroll(page, Math.max(0, y), 900);
+  };
+  const step = async (name: string, fn: () => Promise<void>) => {
+    try { await fn(); } catch (e) { console.log(`step skipped (${name}):`, String(e).slice(0, 100)); }
+  };
+  if (FULL) {
+    await step("caterer brief", async () => {
+      await openTab(/caterer brief/i);
+      await cap(page, "The caterer brief flags allergies for the kitchen", "Prepared for you to send. The platform never contacts the caterer.", true);
+      await sleep(900);
+      const alert = page.getByText(/allergies: tell the kitchen/i).first();
+      await alert.scrollIntoViewIfNeeded().catch(() => undefined);
+      await glide(page, alert, { steps: 24 }).catch(() => undefined);
+      await sleep(2300);
+    });
   }
-  if (await tab(/check-in/i).isVisible().catch(() => false)) {
-    await glide(page, tab(/check-in/i), { click: true });
-    await cap(page, "On the night: tap guests in, the stage lights up", undefined, true);
-    await sleep(2300);
-  }
-  const share = await (await withRetry(() => api.post(`${BASE}/api/events/${runId}/share`, { timeout: 45_000 })).catch(() => null))?.json().catch(() => null) as { url?: string } | null;
-  if (share?.url) {
-    await go(page, share.url);
-    await cap(page, "Share a read-only view with your client", "First names only. No emails.");
-    await sleep(2500);
-  }
-  await go(page, BASE + "/needs-you");
-  await cap(page, "One inbox for everything that needs a person");
-  await sleep(2000);
-
-  } catch (e) {
-    console.log("tour step skipped:", String(e).slice(0, 120));
+  await step("mail room", async () => {
+    await openTab(/mail room/i);
+    await cap(page, "Every email, exactly as sent, with a styled preview", undefined, true);
+    await sleep(600);
+    const first = page.locator("details.cx-mailitem > summary").first();
+    await glide(page, first, { click: true, steps: 20 });
+    await sleep(500);
+    const frame = page.locator(".cx-mailframe").first();
+    await frame.scrollIntoViewIfNeeded().catch(() => undefined);
+    await sleep(FULL ? 2200 : 1500);
+  });
+  await step("check-in", async () => {
+    await openTab(/check-in/i);
+    await cap(page, "On the night: tap guests in and the stage lights up", undefined, true);
+    await sleep(600);
+    const all = page.getByRole("button", { name: /all here/i }).first();
+    if (await all.isVisible().catch(() => false)) await glide(page, all, { click: true, steps: 20 });
+    await sleep(1700);
+  });
+  await step("client view", async () => {
+    const share = await (await withRetry(() => api.post(`${BASE}/api/events/${runId}/share`, { timeout: 45_000 })).catch(() => null))?.json().catch(() => null) as { url?: string } | null;
+    if (share?.url) {
+      await go(page, share.url);
+      await cap(page, "Share a read-only view with your client", "First names only. No emails.");
+      await sleep(FULL ? 2600 : 2300);
+    }
+  });
+  await step("needs you", async () => {
+    await go(page, BASE + "/needs-you");
+    await cap(page, "One inbox for everything that needs a person");
+    await sleep(FULL ? 2300 : 1900);
+  });
+  if (FULL) {
+    await step("insights", async () => {
+      await go(page, BASE + "/insights");
+      await cap(page, "Season insights: response funnel, reminders and dietary mix");
+      await sleep(2600);
+    });
+    await step("map", async () => {
+      await go(page, BASE + "/how-it-works");
+      await cap(page, "A living map of every step", "Gemini reads. Code decides.");
+      await sleep(900);
+      await glide(page, page.getByRole("button", { name: /play the walk-through/i }).first(), { click: true, steps: 20 });
+      await sleep(3600);
+    });
+    await step("ask", async () => {
+      await go(page, BASE + "/ask");
+      await cap(page, "Ask in plain English, answered from live data");
+      await sleep(600);
+      const box = page.locator("textarea").first();
+      await glide(page, box, { click: true, steps: 18 });
+      await page.keyboard.type("Who has not replied yet?", { delay: 55 });
+      await sleep(300);
+      await glide(page, page.getByRole("button", { name: /^ask|ask$/i }).first(), { click: true, steps: 14 });
+      await sleep(900);
+      await page.waitForFunction(() => !document.body.innerText.includes("Looking"), undefined, { timeout: 18_000 }).catch(() => undefined);
+      await page.locator("main").evaluate((m) => m.scrollBy({ top: 260, behavior: "smooth" })).catch(() => undefined);
+      await sleep(2200);
+    });
+    await step("trust", async () => {
+      await go(page, BASE + "/trust");
+      await cap(page, "Guarantees, checked live: never over capacity, at most two reminders");
+      await sleep(2400);
+    });
   }
 
   // ---- 7. end card
@@ -308,7 +366,7 @@ async function main() {
   await browser.close();
   const src = await video?.path();
   if (src) {
-    const dest = path.join(OUT_DIR, "basilandbrassevents-demo.webm");
+    const dest = path.join(OUT_DIR, FULL ? "basilandbrassevents-demo-full.webm" : "basilandbrassevents-demo.webm");
     fs.copyFileSync(src, dest);
     console.log("Saved", dest, `${(fs.statSync(dest).size / 1048576).toFixed(1)} MB`);
   }

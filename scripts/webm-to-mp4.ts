@@ -8,13 +8,21 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 
-const input = path.resolve(process.argv[2] ?? "docs/demo/basilandbrassevents-demo.webm");
-const output = path.resolve(process.argv[3] ?? "docs/demo/basilandbrassevents-demo.mp4");
+// usage: npx tsx scripts/webm-to-mp4.ts [in.webm] [out.mp4] [--cut 86-91.5] ...  (each --cut drops that span of seconds: a jump cut)
+const args = process.argv.slice(2);
+const cuts: [number, number][] = [];
+const positional: string[] = [];
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === "--cut" && args[i + 1]) { const [a, b] = args[++i]!.split("-").map(Number); if (Number.isFinite(a) && Number.isFinite(b) && b > a!) cuts.push([a!, b!]); }
+  else positional.push(args[i]!);
+}
+const input = path.resolve(positional[0] ?? "docs/demo/basilandbrassevents-demo.webm");
+const output = path.resolve(positional[1] ?? "docs/demo/basilandbrassevents-demo.mp4");
 
 const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000">
 <video id="v" src="/v.webm" muted playsinline style="width:1600px;height:900px"></video>
 <script>
-window.__convert = async () => {
+window.__convert = async (cuts) => {
   const v = document.getElementById("v");
   await new Promise((r) => { if (v.readyState >= 3) r(); else v.addEventListener("canplaythrough", r, { once: true }); });
   const candidates = ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1.4d0028", "video/mp4;codecs=avc1", "video/mp4"];
@@ -28,7 +36,10 @@ window.__convert = async () => {
   rec.start(1000);
   v.currentTime = 0;
   await v.play();
+  // jump cuts: skip the listed spans while recording
+  const jumper = setInterval(() => { for (const [a, b] of cuts) if (v.currentTime >= a && v.currentTime < b) v.currentTime = b; }, 25);
   await new Promise((r) => v.addEventListener("ended", r, { once: true }));
+  clearInterval(jumper);
   await new Promise((r) => setTimeout(r, 400));
   rec.stop();
   await done;
@@ -53,7 +64,7 @@ async function main() {
   const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 } })).newPage();
   await page.goto("http://127.0.0.1:4555/");
   console.log("Re-encoding in Chrome (takes about as long as the video)...");
-  const r = (await page.evaluate("window.__convert()")) as { error?: string; mime?: string; bytes?: number; base64?: string };
+  const r = (await page.evaluate(`window.__convert(${JSON.stringify(cuts)})`)) as { error?: string; mime?: string; bytes?: number; base64?: string };
   await browser.close();
   server.close();
   if (r.error || !r.base64) { console.error(r.error ?? "no data"); process.exit(1); }
