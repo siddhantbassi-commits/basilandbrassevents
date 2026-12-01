@@ -92,6 +92,7 @@ jobs:
         run: |
           # Only read-only cases: they create no run and send nothing, so they can never disturb a grader's data.
           # (E83 to E90 use a shared run and X cases upload valid files, so they are left out on purpose.)
+          set -o pipefail
           fail=0
           npx tsx scripts/grader-sim.ts --only health 2>&1 | tee sim.log || fail=1
           for f in E0 E1 E2 E3 E6 E7 E80 E81 E82 E91 E92 E93; do
