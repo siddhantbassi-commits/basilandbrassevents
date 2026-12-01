@@ -38,6 +38,7 @@ test.describe("event-night check-in", () => {
     const errors = watchErrors(page);
     const runId = await makeRun(request, { close: false });
     await page.goto(`/events/${runId}#check-in`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByTestId("checkin-wait")).toBeVisible();
     await expect(page.getByRole("heading", { name: /opens when the RSVP window closes/i })).toBeVisible();
     await expect(page.locator("#panel-check-in").getByRole("button")).toHaveCount(0);
@@ -53,6 +54,7 @@ test.describe("event-night check-in", () => {
     const errors = watchErrors(page);
     const runId = await makeRun(request, { close: true });
     await page.goto(`/events/${runId}#check-in`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
 
     const progress = page.getByTestId("checkin-progress");
     await expect(progress).toHaveText("0 of 6 people arrived", { timeout: 20_000 });
@@ -143,6 +145,7 @@ test.describe("event-night check-in", () => {
   test("a failed save puts the number back and says so", async ({ page, request }) => {
     const runId = await makeRun(request, { close: true });
     await page.goto(`/events/${runId}#check-in`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByTestId("checkin-progress")).toHaveText("0 of 6 people arrived", { timeout: 20_000 });
     await page.route("**/api/events/*/checkin", (route) =>
       route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, message: "The database is not available right now.", errors: [] }) }),
@@ -164,6 +167,7 @@ test.describe("event-night check-in", () => {
     test.skip(testInfo.project.name !== "desktop", "keyboard path is checked on the desktop project");
     const runId = await makeRun(request, { close: true });
     await page.goto(`/events/${runId}#check-in`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByTestId("checkin-progress")).toHaveText("0 of 6 people arrived", { timeout: 20_000 });
     const row = page.getByTestId("checkin-row-G003");
     await row.getByRole("button", { name: /One more arrived for Aarti Shah/ }).focus();

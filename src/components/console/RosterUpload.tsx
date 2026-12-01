@@ -1,6 +1,6 @@
 "use client";
 import "./console.css";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, FlaskConical, RefreshCw, Send, Upload, XCircle } from "lucide-react";
 import type { EventDetails, Issue, MailMode } from "@/lib/types";
@@ -115,6 +115,13 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
   const peek = checked?.peek ?? null;
   const headingId = `${uid}-h`;
   const Heading = compact ? "h3" : "h2";
+
+  // A file chosen (or set by a script) before React finished loading never fired onChange: pick it up now.
+  useEffect(() => {
+    const f = inputRef.current?.files?.[0];
+    if (f) void check(f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <section aria-labelledby={headingId} className="cx-rosterupload" data-compact={compact ? "1" : "0"}>

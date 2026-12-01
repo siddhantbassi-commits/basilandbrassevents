@@ -3,6 +3,7 @@ import { Cormorant_Garamond, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import Curtain from "@/components/curtain/Curtain";
 import Footer from "@/components/shell/Footer";
+import HydrationMark from "@/components/shell/HydrationMark";
 import ShellGate from "@/components/shell/ShellGate";
 import ShellOverlays from "@/components/shell/ShellOverlays";
 import TopNav from "@/components/shell/TopNav";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />
       </head>
       <body>
+        <HydrationMark />
         <a href="#main" className="cc-skip">Skip to content</a>
         <MotionProvider>
           <ShellGate>

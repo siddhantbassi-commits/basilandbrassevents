@@ -44,6 +44,7 @@ test.describe("event details and calendar invite", () => {
   test("the host sees the details found in the ready panel; a bad optional field is only a warning", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/green-room", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByTestId("detail-columns")).toContainText("event_date_time");
     await expect(page.getByRole("link", { name: /Template with event details|filled in/i }).first()).toBeVisible();
 
@@ -72,6 +73,8 @@ test.describe("event details and calendar invite", () => {
     expect(out.messages.find((m) => m.kind === "INITIAL")?.body).toContain("Where: Taj Hall, 12 MG Road, Pune");
 
     await page.goto(g1, { waitUntil: "domcontentloaded" });
+
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     const block = page.getByTestId("rsvp-details");
     await expect(block).toContainText("Saturday 12 December 2026, 7:30 pm IST");
     await expect(block).toContainText("Taj Hall, 12 MG Road, Pune");
@@ -94,6 +97,7 @@ test.describe("event details and calendar invite", () => {
     // a guest who answers no, then reloads: no details
     await request.post(g2.replace("/rsvp/", "/api/rsvp/"), { data: { coming: "no", extraSeats: 0, dietary: [] } });
     await page.goto(g2, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByRole("heading", { name: "Rooftop Supper", level: 1 })).toBeVisible();
     await expect(page.getByTestId("rsvp-details")).toHaveCount(0);
 
@@ -105,6 +109,7 @@ test.describe("event details and calendar invite", () => {
       return m.messages.find((x) => x.kind === "CONFIRMED")?.body ?? "";
     }).toContain("[attachment: invite.ics]");
     await page.goto("/mail", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -113,6 +118,7 @@ test.describe("event details and calendar invite", () => {
     const runId = await upload(request, await roster("plain", []));
     const g1 = await linkFor(request, runId, "G001");
     await page.goto(g1, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByRole("heading", { name: "Rooftop Supper", level: 1 })).toBeVisible();
     await expect(page.getByTestId("rsvp-details")).toHaveCount(0);
     await expect(page.getByTestId("add-to-calendar")).toHaveCount(0);

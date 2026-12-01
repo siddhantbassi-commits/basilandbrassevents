@@ -48,6 +48,7 @@ test.describe("guest RSVP link", () => {
     const errors = watchErrors(page);
     const { runId, link } = await makeRun(request);
     await page.goto(await link("G001"), { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
 
     // a guest's page: the brand, the event, a warm greeting by first name, the close time, no host navigation
     await expect(page.getByRole("heading", { name: "Rooftop Supper", level: 1 })).toBeVisible();
@@ -79,6 +80,8 @@ test.describe("guest RSVP link", () => {
     expect(msgs.messages.map((m) => m.body)).toContain('Web form: coming, 1 extra, vegetarian x1, other "No onions please" x1');
 
     await page.goto(`/events/${runId}`, { waitUntil: "domcontentloaded" });
+
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByText(/Headcount so far 2/)).toBeVisible();
 
     // change my answer: really reopens, pre-filled
@@ -100,6 +103,7 @@ test.describe("guest RSVP link", () => {
   test("asking not to be contacted is confirmed, and counts as an opt-out", async ({ page, request }) => {
     const { runId, link } = await makeRun(request);
     await page.goto(await link("G002"), { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await page.getByLabel(/Please do not contact me again/).check();
     await expect(page.getByText(/we will not count you in/i)).toBeVisible();
     await page.getByRole("button", { name: "Send my answer" }).click();
@@ -111,6 +115,7 @@ test.describe("guest RSVP link", () => {
   test("choosing nothing asks for an answer instead of sending", async ({ page, request }) => {
     const { link } = await makeRun(request);
     await page.goto(await link("G003"), { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await page.getByRole("button", { name: "Send my answer" }).click();
     await expect(page.getByRole("alert").filter({ hasText: /choose one of the three/ })).toBeVisible();
   });
@@ -118,6 +123,7 @@ test.describe("guest RSVP link", () => {
   test("offline and a server error keep the answer on screen and say what happened; retrying works", async ({ page, request, context }) => {
     const { runId, link } = await makeRun(request);
     await page.goto(await link("G003"), { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await page.getByLabel(/Yes, I will be there/).check();
     await context.setOffline(true);
     await page.getByRole("button", { name: "Send my answer" }).click();
@@ -142,11 +148,13 @@ test.describe("guest RSVP link", () => {
     const { runId, link } = await makeRun(request);
     const path = await link("G004");
     await page.goto(path, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await page.getByLabel(/Yes, I will be there/).check();
     expect((await request.post(`/api/events/${runId}/close`)).ok()).toBeTruthy();
     await page.getByRole("button", { name: "Send my answer" }).click(); // the page was open when the window closed
     await expect(page.getByRole("heading", { name: "The RSVP window has closed" })).toBeVisible();
     await page.goto(path, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByRole("heading", { name: "The RSVP window has closed" })).toBeVisible();
     await expect(page.getByLabel(/Yes, I will be there/)).toHaveCount(0);
     expect(await rowOf(request, runId, "G004")).toMatchObject({ status: "NO_REPLY", seats: 0 });
@@ -157,9 +165,12 @@ test.describe("guest RSVP link", () => {
     const path = await link("G001");
     expect((await request.post(`/api/events/${runId}/cancel`)).ok()).toBeTruthy();
     await page.goto(path, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByRole("heading", { name: "This event has been cancelled" })).toBeVisible();
 
     await page.goto("/rsvp/not.a.real.token", { waitUntil: "domcontentloaded" });
+
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByRole("heading", { name: "This link is not working" })).toBeVisible();
     await expect(page.getByText(/just reply to the message you received/i).first()).toBeVisible();
 
@@ -172,6 +183,7 @@ test.describe("guest RSVP link", () => {
     await page.setViewportSize({ width: 360, height: 740 });
     const { link } = await makeRun(request);
     await page.goto(await link("G002"), { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await page.getByLabel(/Yes, I will be there/).focus();
     await page.keyboard.press("Space");
     await expect(page.getByLabel(/Yes, I will be there/)).toBeChecked();

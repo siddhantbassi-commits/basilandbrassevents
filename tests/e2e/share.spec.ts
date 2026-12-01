@@ -22,6 +22,7 @@ test.describe("client view", () => {
 
     // host side: the real control
     await page.goto(`/events/${runId}#guests`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await page.getByRole("button", { name: /show controls/i }).click();
     await page.getByRole("button", { name: /create client link/i }).click();
     const field = page.getByLabel("Client link");
@@ -79,6 +80,7 @@ test.describe("client view", () => {
 
   test("a forged, truncated or RSVP-style link says so and reveals nothing", async ({ page, request }) => {
     await page.goto("/view/not-a-real-token", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByRole("heading", { name: /link is not valid/i })).toBeVisible();
     await expect(page.getByRole("navigation")).toHaveCount(0);
     const res = await request.get("/api/view/AAAA.BBBB");
@@ -92,6 +94,7 @@ test.describe("client view", () => {
     const { url } = (await (await request.post(`/api/events/${runId}/share`)).json()) as { url: string };
     await request.post(`/api/events/${runId}/cancel`);
     await page.goto(new URL(url).pathname, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByRole("heading", { name: /was cancelled/i })).toBeVisible();
   });
 
@@ -101,6 +104,7 @@ test.describe("client view", () => {
     const { runId } = (await up.json()) as { runId: string };
     const { url } = (await (await request.post(`/api/events/${runId}/share`)).json()) as { url: string };
     await page.goto(new URL(url).pathname, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     await expect(page.getByRole("heading", { name: "Offline Evening" })).toBeVisible();
     await context.route("**/api/view/**", (r) => r.abort());
     await expect(page.getByText(/appear to be offline/i)).toBeVisible({ timeout: 20_000 });
@@ -114,6 +118,7 @@ test.describe("client view", () => {
     const { runId } = (await up.json()) as { runId: string };
     const { url } = (await (await request.post(`/api/events/${runId}/share`)).json()) as { url: string };
     await page.goto(new URL(url).pathname, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
     const btn = page.getByRole("button", { name: /^fullscreen$/i });
     await expect(btn).toBeEnabled();
     await btn.click();

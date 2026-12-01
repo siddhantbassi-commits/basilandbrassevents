@@ -7,6 +7,7 @@ import { noHorizontalScroll, watchErrors } from "./helpers";
 test("the invitation journey mounts when scrolled to, plays, steps and has a text version", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await page.locator("#journey-h").scrollIntoViewIfNeeded();
   const fig = page.locator(".dg").first();
   await expect(fig).toBeVisible({ timeout: 15_000 });
@@ -21,6 +22,7 @@ test("the invitation journey mounts when scrolled to, plays, steps and has a tex
 
 test("the seating rule re-runs the real rule when the room changes", async ({ page }) => {
   await page.goto("/how-it-works#seats", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await page.locator("#rules-in-motion").scrollIntoViewIfNeeded(); // the diagram mounts only when it is about to be seen
   await page.getByRole("tabpanel").first().scrollIntoViewIfNeeded();
   const slider = page.getByRole("slider", { name: /Seats in the room/ });
@@ -33,6 +35,7 @@ test("the seating rule re-runs the real rule when the room changes", async ({ pa
 
 test("tabs on How it works are accessible, hash-linked and keyboard driven", async ({ page }) => {
   await page.goto("/how-it-works", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   const seats = page.getByRole("tab", { name: "The rule of seats" });
   await expect(seats).toHaveAttribute("aria-selected", "true");
   await seats.focus();
@@ -46,6 +49,7 @@ test("tabs on How it works are accessible, hash-linked and keyboard driven", asy
 
 test("the component map plays in order and can be stepped and reset", async ({ page }) => {
   await page.goto("/how-it-works", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await page.getByRole("button", { name: "Step to the next stage" }).click();
   await expect(page.getByRole("status").filter({ hasText: "1 of 6" })).toBeVisible();
   await page.getByRole("button", { name: "Step to the next stage" }).click();
@@ -56,6 +60,7 @@ test("the component map plays in order and can be stepped and reset", async ({ p
 
 test("a navigation never waits on an exit animation: the next page is usable at once", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await page.getByRole("link", { name: "Season", exact: true }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "The Season" })).toBeVisible({ timeout: 5000 });
 });
@@ -64,6 +69,7 @@ test("with reduced motion nothing is hidden waiting for a reveal", async ({ brow
   const ctx = await browser.newContext({ reducedMotion: "reduce" });
   const page = await ctx.newPage();
   await page.goto("/trust", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await page.waitForTimeout(500);
   const hidden = await page.evaluate(() => [...document.querySelectorAll("[data-reveal], [data-stagger] > *")].filter((el) => Number(getComputedStyle(el).opacity) < 0.99).length);
   expect(hidden).toBe(0);
@@ -72,6 +78,7 @@ test("with reduced motion nothing is hidden waiting for a reveal", async ({ brow
 
 test("the palette and help sheet open and close with Escape", async ({ page }) => {
   await page.goto("/privacy", { waitUntil: "load" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await page.waitForTimeout(1200); // let the page hydrate so the global key handler is attached
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();

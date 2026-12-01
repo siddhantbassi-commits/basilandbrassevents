@@ -16,6 +16,8 @@ test("the landing tabs: roles, arrow keys, Home and End, hash sync, and every pa
   }
 
   await page.goto("/", { waitUntil: "domcontentloaded" });
+
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   const list = page.getByRole("tablist", { name: "How Basil & Brass Events works" });
   await list.scrollIntoViewIfNeeded();
   await expect(list.getByRole("tab")).toHaveText(TABS);
@@ -42,7 +44,9 @@ test("the landing tabs: roles, arrow keys, Home and End, hash sync, and every pa
   await page.evaluate(() => { location.hash = "hosts"; });
   await expect(page.getByRole("tab", { name: "For hosts" })).toHaveAttribute("aria-selected", "true");
   await page.goto("/privacy", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await page.goto("/#guests", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await expect(page.getByRole("tab", { name: "For guests" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "For guests" })).toContainText("personal link");
   expect(errors).toEqual([]);
@@ -53,6 +57,7 @@ for (const [w, h] of [[1280, 800], [1512, 982], [1728, 1117], [1920, 1080], [256
     await page.setViewportSize({ width: w, height: h });
     for (const route of ["/", "/events", "/insights", "/mail", "/green-room"]) {
       await page.goto(route, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(over, `${route} scrolls sideways at ${w}`).toBeLessThanOrEqual(1);
@@ -75,6 +80,7 @@ for (const [w, h] of [[1280, 800], [1512, 982], [1728, 1117], [1920, 1080], [256
 test("the More menu holds the reference pages below 1560px and works from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 800 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   const nav = page.getByRole("navigation", { name: "Main", exact: true });
   const more = nav.getByRole("button", { name: /^More/ });
   await expect(more).toHaveAttribute("aria-expanded", "false");
@@ -102,6 +108,7 @@ test("a big monitor gets the side panel on an event page; a laptop does not", as
   const { runId } = (await up.json()) as { runId: string };
   await page.setViewportSize({ width: 2560, height: 1440 });
   await page.goto(`/events/${runId}`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   const glance = page.getByTestId("glance");
   await expect(glance).toBeVisible();
   await expect(glance.getByRole("heading", { name: "At a glance" })).toBeVisible();

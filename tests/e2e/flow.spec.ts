@@ -15,6 +15,7 @@ test("upload a valid roster from the home page, land on the event page, watch it
     event: { event_id: eventId, event_name: "Browser Test Dinner", venue_capacity: 8, host_email: "host@example.com", reminder_gap_minutes: 15, rsvp_window_minutes: 45 },
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await page.setInputFiles('input[type="file"]', file);
   await expect(page.getByText(eventId).first()).toBeVisible();
   await expect(page.getByText(/3 guests/i).first()).toBeVisible();
@@ -44,6 +45,7 @@ test("upload a valid roster from the home page, land on the event page, watch it
 test("an invalid roster shows every problem and creates nothing", async ({ page }) => {
   const file = await writeRoster("invalid.xlsx", { guestsSheet: null, event: { host_email: "" } });
   await page.goto("/green-room", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await page.setInputFiles('input[type="file"]', file);
   await expect(page.getByText(/Guests/).first()).toBeVisible();
   await expect(page.getByText(/host/i).first()).toBeVisible();
@@ -52,6 +54,19 @@ test("an invalid roster shows every problem and creates nothing", async ({ page 
 
 test("a non-spreadsheet file is refused with a clear message", async ({ page }) => {
   await page.goto("/green-room", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("html[data-hydrated]", { timeout: 20_000 }).catch(() => undefined);
   await page.setInputFiles('input[type="file"]', { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
   await expect(page.getByText(/xlsx|excel|spreadsheet/i).first()).toBeVisible();
+});
+
+test("a file set the instant the page loads (before the page is interactive) is still checked", async ({ page }) => {
+  const eventId = `EV-H${stamp}`;
+  const file = await writeRoster("early.xlsx", {
+    guests: [{ guest_id: "G001", name: "Early Bird", email: "early@example.com", vip: "No" }],
+    event: { event_id: eventId, event_name: "Early Evening", venue_capacity: 5, host_email: "host@example.com", reminder_gap_minutes: 15, rsvp_window_minutes: 45 },
+  });
+  await page.goto("/green-room", { waitUntil: "commit" });
+  await page.locator('input[type="file"]').first().waitFor({ state: "attached" });
+  await page.setInputFiles('input[type="file"]', file); // no waiting for the page to wake up
+  await expect(page.getByText(eventId).first()).toBeVisible({ timeout: 30_000 });
 });
