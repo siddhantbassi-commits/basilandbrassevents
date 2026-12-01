@@ -183,7 +183,7 @@ async function main() {
   // ---- 1. the site opens signed out; the curtain draws back
   await go(page, BASE + "/");
   await sleep(300);
-  await cap(page, "Open to anyone, no sign-in", BASE.replace("https://", ""));
+  await cap(page, "Welcome to Basil & Brass Events", BASE.replace("https://", ""));
   await sleep(2700);
   await cap(page, "Know the headcount before the caterer asks");
   await sleep(1900);
