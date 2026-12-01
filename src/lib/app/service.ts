@@ -761,8 +761,14 @@ export function createService(deps: ServiceDeps) {
   }
 
   /** Polls the shared mailbox once (global, not per run). Mail is marked read only after it has been stored. */
-  async function pollInbox(st: Store, budgetMs: number, minIntervalMs: number): Promise<{ stored: number; errors: string[]; skipped?: string }> {
+  async function pollInbox(st: Store, budgetMs: number, minIntervalMs: number, lazyGapMs = 0): Promise<{ stored: number; errors: string[]; skipped?: string }> {
     if (!inbox.configured) return { stored: 0, errors: [], skipped: "imap-not-configured" };
+    // A page load or API read (a "lazy" tick) only polls the mailbox when no poll has succeeded recently: the scheduler polls
+    // properly with a longer budget, and short lazy polls that time out must never get in its way.
+    if (lazyGapMs > 0) {
+      const last = await st.kvGet<{ at: number }>("imap_last_ok").catch(() => null);
+      if (last && typeof last.at === "number" && deps.now() - last.at < lazyGapMs) return { stored: 0, errors: [], skipped: "recently-polled" };
+    }
     const owner = randomUUID();
     const key = "imap_poll";
     if (!(await st.kvClaimLease(key, owner, deps.now(), Math.max(budgetMs + 15_000, 30_000)))) return { stored: 0, errors: [], skipped: "busy-or-throttled" };
@@ -771,13 +777,14 @@ export function createService(deps: ServiceDeps) {
     let holdMs = minIntervalMs;
     try {
       const cursor = await st.kvGet<{ uidValidity: string; lastUid: number }>("imap_cursor");
-      const fetched = await withTimeout(inbox.fetchNew(cursor, 100), budgetMs);
+      const fetched = await withTimeout(inbox.fetchNew(cursor, 100, Math.max(1_500, budgetMs - 2_500)), budgetMs);
       if (fetched.timedOut) {
         errors.push("Mailbox poll timed out");
-        holdMs = Math.max(holdMs, 30_000);
+        holdMs = Math.max(holdMs, 12_000);
         return { stored, errors };
       }
       const { mails, uidValidity } = fetched.value;
+      await st.kvSet("imap_last_ok", { at: deps.now() }).catch(() => undefined);
       const done: number[] = [];
       for (const mail of mails) {
         try {
@@ -803,7 +810,7 @@ export function createService(deps: ServiceDeps) {
     } catch (e) {
       if (isDbUnavailable(e)) throw e;
       errors.push(`Mailbox poll failed: ${msg(e)}`);
-      holdMs = Math.max(holdMs, 30_000);
+      holdMs = Math.max(holdMs, 12_000);
       await st.audit({ runId: null, actor: "system", action: "IMAP_POLL_FAILED", reason: clip(msg(e), 300) }).catch(() => undefined);
       return { stored, errors };
     } finally {
@@ -822,7 +829,7 @@ export function createService(deps: ServiceDeps) {
     const deadline = Date.now() + budgetMs;
     const minInterval = source === "lazy" ? deps.imapMinIntervalMs ?? 15_000 : deps.imapMinIntervalMs ?? 10_000;
     try {
-      const p = await pollInbox(st, Math.min(budgetMs, source === "lazy" ? 4_000 : 20_000), minInterval);
+      const p = await pollInbox(st, Math.min(budgetMs, source === "lazy" ? 4_000 : 20_000), minInterval, source === "lazy" ? deps.imapMinIntervalMs ?? 45_000 : 0);
       summary.errors.push(...p.errors);
     } catch (e) {
       if (isDbUnavailable(e)) throw e;

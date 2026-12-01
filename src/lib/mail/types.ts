@@ -55,7 +55,7 @@ export interface ImapCursor { uidValidity: string; lastUid: number }
 export interface Inbox {
   readonly configured: boolean;
   /** Mail newer than the cursor (or all UNSEEN mail when there is no usable cursor), oldest first, at most `max`. */
-  fetchNew(cursor: ImapCursor | null, max: number): Promise<{ mails: InboundMail[]; uidValidity: string }>;
+  fetchNew(cursor: ImapCursor | null, max: number, budgetMs?: number): Promise<{ mails: InboundMail[]; uidValidity: string }>;
   /** Marks messages as read. Called only after their content has been stored. */
   markSeen(uids: number[]): Promise<void>;
 }

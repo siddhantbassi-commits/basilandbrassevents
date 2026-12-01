@@ -26,7 +26,8 @@ export function createImapInbox(env: AppEnv): Inbox {
   return {
     configured,
 
-    async fetchNew(cursor: ImapCursor | null, max: number): Promise<{ mails: InboundMail[]; uidValidity: string }> {
+    async fetchNew(cursor: ImapCursor | null, max: number, budgetMs?: number): Promise<{ mails: InboundMail[]; uidValidity: string }> {
+      const deadline = typeof budgetMs === "number" && budgetMs > 0 ? Date.now() + budgetMs : Number.POSITIVE_INFINITY;
       const client = connect();
       client.on("error", () => undefined);
       await client.connect();
@@ -41,11 +42,15 @@ export function createImapInbox(env: AppEnv): Inbox {
             // "N:*" always includes the newest message even when it is older than N.
             uids = found.filter((u) => u > cursor.lastUid);
           } else {
-            uids = (await client.search({ seen: false }, { uid: true })) || [];
+            // No usable cursor (first ever poll, or the mailbox was rebuilt): only recent unread mail matters. Old backlog would
+            // otherwise be fetched one message at a time and could starve the replies that just arrived.
+            uids = (await client.search({ seen: false, since: new Date(Date.now() - 6 * 3_600_000) }, { uid: true })) || [];
           }
           uids.sort((a, b) => a - b);
           const mails: InboundMail[] = [];
           for (const uid of uids.slice(0, Math.max(1, max))) {
+            // Return what was fetched so far when the time budget is nearly used: oldest first, so the cursor still advances.
+            if (mails.length > 0 && Date.now() > deadline) break;
             const msg = await client.fetchOne(String(uid), { uid: true, internalDate: true, source: { maxLength: MAX_SOURCE_BYTES } }, { uid: true });
             if (!msg || !msg.source) continue;
             const mail = await parseInbound(msg.source, uid);
