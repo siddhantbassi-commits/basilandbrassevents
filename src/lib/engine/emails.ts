@@ -249,7 +249,9 @@ export function renderGuestEmail(kind: GuestEmailKind, ctx: GuestEmailContext): 
         );
       } else {
         blocks.push(
+          p("We could not quite tell what you meant, so we cannot hold your seat yet."),
           p({ b: "One quick question:" }, " will you be able to come? A simple yes or no is perfect."),
+          p("If yes, please also tell us how many people you are bringing in addition to you (0 means just you), and any dietary requirements, for example vegetarian, vegan or a nut allergy."),
           p("If we cannot tell, we will have to note you as unable to attend."),
         );
       }

@@ -535,6 +535,10 @@ export function analyseWithRules(input: ReadInput): RulesAnalysis {
   const weakOnly = !has("YES") && has("WEAK_YES");
   const yes = has("YES") || has("WEAK_YES");
   const no = has("NO");
+  // "yes no", "yes and no", "yes but also no": a bare yes followed by a bare closing no contradicts itself.
+  if (/\b(yes|yeah|yep|yup|sure)\b(\s+(but|and|or|though|however))?(\s+(also|then|actually))?\s*[,.;:-]*\s*\bno\b\s*[.!?]*\s*$/.test(text)) {
+    return done(unclear("The reply contains both a yes and a no."), "mixed");
+  }
   if (yes && no) return done(unclear("The reply contains both a yes and a no."), "mixed");
   if (no) return done(build("DECLINING", null, false, [], 0.88, "The guest says they cannot or will not attend."), "declining");
 

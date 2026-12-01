@@ -136,7 +136,8 @@ describe("CLARIFY", () => {
     expect(e.text).toContain('"maybe, will let you know"');
     expect(e.text).toMatch(/will you be able to come\?/);
     expect(e.text).toContain("we will have to note you as unable to attend");
-    expect(e.text).not.toMatch(/how many people/);
+    expect(e.text).toMatch(/dietary requirements/);
+    expect(e.text).toMatch(/how many people you are bringing/);
     expect(e.subject).toBe("[EV-01] One quick question about your RSVP");
     expect(e.text).toContain("reply STOP");
   });
