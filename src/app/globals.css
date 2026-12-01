@@ -109,6 +109,24 @@
   }
 }
 
+/* ------------------------------------------------------------------ wide screens (design review): width tokens grow in steps, so a big monitor gets more columns, not longer lines.
+   Laptops (1280 to 1512) keep today's proportions; 1440 and up widen the page a little at a time and cap it on an ultrawide. */
+:root {
+  --page-max: 1240px;
+  --page-narrow: 820px;
+  --maxw: var(--page-max);
+  --col-gap: var(--s4);
+  --measure: 68ch;
+}
+@media (min-width: 768px) { :root { --gutter: 24px; } }
+@media (min-width: 1440px) { :root { --page-max: 1360px; --gutter: 32px; --col-gap: var(--s5); } }
+@media (min-width: 1680px) { :root { --page-max: 1560px; } }
+@media (min-width: 1920px) { :root { --page-max: 1760px; --gutter: 40px; --col-gap: var(--s6); } }
+@media (min-width: 2400px) { :root { --page-max: 1960px; } }
+@media (min-width: 3000px) { :root { --page-max: 2160px; } }
+/* type and spacing that is set in rem grows gently from 1600px: 16px at 1600, about 17.4px at 1920, 20px at 2560, capped at 21px */
+html { font-size: clamp(16px, calc(16px + (100vw - 1600px) * 0.0045), 21px); }
+
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); line-height: 1.5; min-height: 100vh; overflow-x: hidden; }
@@ -148,3 +166,149 @@ body > main, .cc-main { flex: 1 0 auto; }
 .cc-btn--sm { min-height: 44px; padding: 8px 14px; font-size: 0.875rem; }
 .cc-kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.5; text-align: center; color: var(--text); background: color-mix(in srgb, var(--bg-sunken) 70%, transparent); }
 .cc-eyebrow { font-family: var(--font-body); font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--brass-bright); font-weight: 600; margin: 0 0 var(--s3); }
+
+/* ------------------------------------------------------------------ motion kit (Agent J): tokens are added, never renamed */
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-page: 380ms;
+  --dur-reveal: 640ms;
+  --stagger: 70ms;
+  --reveal-y: 18px;
+  --lift-y: -3px;
+  --lift-shadow: 0 14px 34px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--line-strong);
+  --glow-brass: 0 0 0 1px color-mix(in srgb, var(--brass) 55%, transparent), 0 0 22px color-mix(in srgb, var(--brass) 28%, transparent);
+  --z-progress: 9400;
+}
+:root[data-theme="light"] { --lift-shadow: 0 14px 30px rgba(60, 30, 20, 0.16), 0 0 0 1px var(--line-strong); }
+
+/* page entrance (template.tsx): opacity + 12px rise + a blur that clears. No exit, so nothing ever waits. */
+.cc-page-enter { animation: cc-page-in var(--dur-page) var(--ease) backwards; }
+@keyframes cc-page-in { from { opacity: 0; transform: translate3d(0, 12px, 0); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* route progress: a slim brass line while a navigation is in flight */
+.cc-progress { position: fixed; inset: 0 0 auto 0; height: 2px; z-index: var(--z-progress); pointer-events: none; opacity: 0; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, var(--brass-dim), var(--brass-bright) 70%, #fff3c9); box-shadow: 0 0 10px color-mix(in srgb, var(--brass-bright) 70%, transparent); }
+.cc-progress[data-state="run"] { opacity: 1; transform: scaleX(0.82); transition: transform 6s cubic-bezier(0.08, 0.6, 0.2, 1), opacity 120ms linear; }
+.cc-progress[data-state="done"] { opacity: 0; transform: scaleX(1); transition: transform 180ms var(--ease), opacity 320ms linear 180ms; }
+
+/* scroll reveal and stagger: hidden ONLY when html.cc-anim (set by the head script for motion-friendly visitors, removed if the JS never arrives) */
+html.cc-anim [data-reveal]:not([data-in]) { opacity: 0; transform: translate3d(0, var(--reveal-y), 0); }
+[data-reveal][data-in] { animation: cc-rise var(--dur-reveal) var(--ease) var(--reveal-delay, 0ms) backwards; }
+html.cc-anim [data-stagger]:not([data-in]) > * { opacity: 0; transform: translate3d(0, 14px, 0); }
+[data-stagger][data-in] > * { animation: cc-rise 460ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+[data-stagger] > :nth-child(1) { --i: 0; } [data-stagger] > :nth-child(2) { --i: 1; } [data-stagger] > :nth-child(3) { --i: 2; } [data-stagger] > :nth-child(4) { --i: 3; }
+[data-stagger] > :nth-child(5) { --i: 4; } [data-stagger] > :nth-child(6) { --i: 5; } [data-stagger] > :nth-child(7) { --i: 6; } [data-stagger] > :nth-child(8) { --i: 7; }
+[data-stagger] > :nth-child(9) { --i: 8; } [data-stagger] > :nth-child(10) { --i: 9; } [data-stagger] > :nth-child(n+11) { --i: 10; }
+@keyframes cc-rise { from { opacity: 0; transform: translate3d(0, var(--reveal-y, 16px), 0); } }
+
+/* a row or card that appears after the page has loaded (new mail, a new event) */
+.cc-enter { animation: cc-rise 460ms var(--ease) backwards; }
+.cc-fade { animation: cc-fade 320ms var(--ease) backwards; }
+@keyframes cc-fade { from { opacity: 0; } }
+.cc-swap { animation: cc-swap 420ms var(--ease) backwards; }
+@keyframes cc-swap { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+
+/* count-up */
+.cc-count { position: relative; display: inline-block; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.cc-count__ghost { visibility: hidden; }
+.cc-count__ghost::before { content: attr(data-final); }
+.cc-count__vis { position: absolute; inset: 0; text-align: inherit; }
+.cc-count__vis::before { content: attr(data-now); }
+.cc-count[data-counting="wait"] .cc-count__vis { opacity: 0; }
+.cc-count[data-counting="run"] .cc-count__vis { animation: cc-fade 260ms linear backwards; }
+
+/* lift and tilt for cards (only where there is a real hover) */
+.cc-lift { transition: transform 280ms var(--ease), box-shadow 280ms var(--ease), border-color 200ms linear; }
+.cc-tilt { --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 0%; position: relative; transform-style: preserve-3d; }
+@media (hover: hover) and (pointer: fine) {
+  .cc-lift:hover, .cc-lift:focus-within { transform: translate3d(0, var(--lift-y), 0); box-shadow: var(--lift-shadow); border-color: var(--brass); }
+  .cc-tilt { transition: transform 320ms var(--ease), box-shadow 280ms var(--ease); will-change: auto; }
+  .cc-tilt:hover { transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translate3d(0, var(--lift-y), 0); box-shadow: var(--lift-shadow); }
+  .cc-tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 260ms linear; background: radial-gradient(circle at var(--mx) var(--my), color-mix(in srgb, var(--brass-bright) 22%, transparent), transparent 55%); }
+  .cc-tilt:hover::after { opacity: 1; }
+}
+
+/* tabs */
+.cc-tabs__list { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--bg-sunken); max-width: 100%; }
+.cc-tabs__tab { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.92rem; transition: color 200ms linear; }
+.cc-tabs__tab:hover { color: var(--text); }
+.cc-tabs__tab[aria-selected="true"] { color: var(--ink-on-brass); }
+:root[data-theme="light"] .cc-tabs__tab[aria-selected="true"] { color: #fff; }
+.cc-tabs__pill { position: absolute; inset: 0; border-radius: var(--r-pill); background: linear-gradient(180deg, var(--brass-bright), var(--brass)); box-shadow: 0 4px 14px color-mix(in srgb, var(--brass) 35%, transparent); }
+:root[data-theme="light"] .cc-tabs__pill { background: linear-gradient(180deg, #7a1a33, var(--velvet)); }
+.cc-tabs__label { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; }
+.cc-tabs__count { font-size: 0.75rem; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 16%, transparent); }
+.cc-tabs__box { margin-top: var(--s4); }
+.cc-tabs__panel { outline-offset: 6px; transition: opacity 110ms linear; }
+.cc-tabs__box[data-leaving] .cc-tabs__panel:not([hidden]) { opacity: 0; }
+.cc-tabs__panel:not([hidden]) { animation: cc-swap 380ms var(--ease) backwards; }
+.cc-tabs__box[data-leaving] .cc-tabs__panel:not([hidden]) { animation: none; }
+
+/* segmented filter (toggle buttons, a pill slides to the choice) */
+.cc-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--bg-sunken); max-width: 100%; }
+.cc-seg__btn { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.875rem; transition: color 200ms linear; white-space: nowrap; }
+.cc-seg__btn:hover { color: var(--text); }
+.cc-seg__btn[aria-pressed="true"] { color: var(--ink-on-brass); }
+:root[data-theme="light"] .cc-seg__btn[aria-pressed="true"] { color: #fff; }
+.cc-seg__pill { position: absolute; inset: 0; border-radius: var(--r-pill); background: linear-gradient(180deg, var(--brass-bright), var(--brass)); }
+:root[data-theme="light"] .cc-seg__pill { background: linear-gradient(180deg, #7a1a33, var(--velvet)); }
+.cc-seg__label { position: relative; z-index: 1; }
+
+/* phones: the tab pill scrolls sideways instead of wrapping into a tall block */
+@media (max-width: 640px) {
+  .cc-tabs__list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .cc-tabs__list::-webkit-scrollbar { display: none; }
+  .cc-tabs__tab { flex: none; white-space: nowrap; padding: 0 14px; }
+  .cc-seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .cc-seg::-webkit-scrollbar { display: none; }
+  .cc-seg__btn { flex: none; }
+  .cc-seg { min-width: 0; }
+}
+
+/* skeleton shimmer */
+.cc-skel { display: block; max-width: 100%; background: linear-gradient(100deg, var(--bg-sunken) 30%, color-mix(in srgb, var(--brass) 14%, var(--bg-raised)) 50%, var(--bg-sunken) 70%); background-size: 240% 100%; animation: cc-shimmer 1.5s linear infinite; }
+@keyframes cc-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+/* spark: a brass particle burst */
+.cc-spark { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.cc-spark i { position: absolute; left: 0; top: 0; width: var(--sz, 4px); height: var(--sz, 4px); margin: calc(var(--sz, 4px) / -2); border-radius: 1px; background: var(--brass-bright); rotate: var(--rot, 0deg); opacity: 0; animation: cc-spark 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.cc-spark i[data-tone="1"] { background: #fff3c9; }
+.cc-spark i[data-tone="2"] { background: var(--velvet-glow); }
+@keyframes cc-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4); } }
+
+/* lazy diagrams: hold the room they will take */
+.cc-lazy__ph { position: relative; display: grid; grid-template-rows: auto var(--extra, 150px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-sunken); overflow: hidden; }
+.cc-lazy__ph::before { content: ""; display: block; aspect-ratio: var(--ratio, 2); }
+.cc-lazy__ph::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--brass) 9%, transparent) 50%, transparent 70%); background-size: 240% 100%; animation: cc-shimmer 1.8s linear infinite; }
+.cc-lazy__hint { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-size: 0.85rem; color: var(--text-muted); z-index: 1; }
+@media (max-width: 640px) { .cc-lazy__ph::before { aspect-ratio: var(--ratio-sm, 1); } }
+
+/* press and focus micro-interactions. `scale` (not transform) composes with any transform a control already has. */
+button:not(:disabled):active, a.cc-btn:active, [role="button"]:active { scale: 0.97; }
+button, a.cc-btn, [role="button"] { transition-property: color, background-color, border-color, box-shadow, transform, scale, opacity; transition-duration: var(--dur-fast); transition-timing-function: var(--ease); }
+:focus-visible { animation: cc-focus 260ms var(--ease); }
+@keyframes cc-focus { from { outline-offset: 7px; outline-color: transparent; } }
+.cc-btn--primary:hover, .cx-btn--gold:hover:not(:disabled) { box-shadow: var(--glow-brass); }
+
+/* house lights: a smooth colour change when the theme toggles (the class lives for ~500ms, set by applyTheme) */
+html.cc-theming, html.cc-theming *, html.cc-theming *::before, html.cc-theming *::after { transition: background-color 420ms var(--ease), color 420ms var(--ease), border-color 420ms var(--ease), fill 420ms var(--ease), stroke 420ms var(--ease), box-shadow 420ms var(--ease) !important; }
+
+/* reduced motion: everything is simply there */
+@media (prefers-reduced-motion: reduce) {
+  .cc-page-enter, [data-reveal][data-in], [data-stagger][data-in] > *, .cc-enter, .cc-fade, .cc-swap, .cc-tabs__panel:not([hidden]), .cc-spark i { animation: none !important; }
+  html.cc-anim [data-reveal]:not([data-in]), html.cc-anim [data-stagger]:not([data-in]) > * { opacity: 1 !important; transform: none !important; }
+  .cc-spark, .cc-progress { display: none; }
+  .cc-lift:hover, .cc-tilt:hover { transform: none !important; }
+  button:not(:disabled):active, a.cc-btn:active, [role="button"]:active { scale: 1; }
+  :focus-visible { animation: none; }
+  .cc-skel, .cc-lazy__ph::after { animation: none; }
+  html.cc-theming, html.cc-theming * { transition: none !important; }
+}
+@media (hover: hover) and (pointer: fine) { .cc-tilt:hover > .cx-panel, .cc-tilt:hover > .cx-card { border-color: var(--brass); } }
+
+/* opening a <details> lets its content settle in (opacity and a short rise; never hidden from a script) */
+details[open] > :not(summary) { animation: cc-swap 380ms var(--ease) backwards; }
+@media (prefers-reduced-motion: reduce) { details[open] > :not(summary) { animation: none; } }
+
+/* printing and no-script: never leave anything waiting for a reveal */
+@media print { html.cc-anim [data-reveal]:not([data-in]), html.cc-anim [data-stagger]:not([data-in]) > * { opacity: 1 !important; transform: none !important; } .cc-progress, .cc-spark { display: none !important; } }

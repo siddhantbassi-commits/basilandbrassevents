@@ -4,7 +4,7 @@ import type { RunView } from "@/lib/types";
 import { fetchRun } from "./api";
 
 /**
- * Live view of one run. Polls every `intervalMs` while the tab is visible and the run is open (every 20 s once closed),
+ * Live view of one run. Polls every `intervalMs` while the tab is visible and the run is open (every 5 s once closed, for event-night check-in; every 20 s once cancelled),
  * and processes anything due (lazy tick) on the server as a side effect. `refresh()` fetches now.
  */
 export function useRunView(runId: string, initial?: RunView | null, intervalMs = 3000) {
@@ -30,8 +30,10 @@ export function useRunView(runId: string, initial?: RunView | null, intervalMs =
     const loop = async () => {
       if (typeof document === "undefined" || document.visibilityState === "visible") await refresh();
       if (!alive.current) return;
-      const closed = view?.run.phase === "CLOSED" || view?.run.phase === "CANCELLED";
-      timer = setTimeout(loop, closed ? 20000 : intervalMs);
+      // A cancelled run never changes again. A closed one is the event night: other phones keep checking guests in, so stay fairly fresh.
+      const idle = view?.run.phase === "CANCELLED";
+      const night = view?.run.phase === "CLOSED";
+      timer = setTimeout(loop, idle ? 20000 : night ? Math.max(intervalMs, 5000) : intervalMs);
     };
     timer = setTimeout(loop, initial ? intervalMs : 0);
     const onVis = () => { if (document.visibilityState === "visible") void refresh(); };

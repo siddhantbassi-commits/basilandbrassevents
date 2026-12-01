@@ -6,6 +6,11 @@ import { ArrowRight, CalendarClock, FlaskConical, Mail, Plus, RefreshCw, Users }
 import type { RunPhase, RunSummary } from "@/lib/types";
 import { fetchRuns } from "@/lib/client/api";
 import { Chip, Notice, useInterval } from "./ui";
+import Segmented from "@/components/motion/Segmented";
+import Tilt from "@/components/motion/Tilt";
+import CountUp from "@/components/motion/CountUp";
+import { SkeletonCards } from "@/components/motion/Skeleton";
+import { staggerDelay } from "@/components/motion/ease";
 import { PHASE_LABEL, istStamp, safeName } from "./fmt";
 
 export function sortNewestFirst(list: RunSummary[]): RunSummary[] {
@@ -37,13 +42,12 @@ export default function SeasonList() {
   return (
     <div>
       <div className="cx-row cx-row--between" style={{ marginBottom: "var(--s4)" }}>
-        <div className="cx-row" role="group" aria-label="Filter events by phase">
-          {(["ALL", "OPEN", "CLOSED", "CANCELLED"] as const).map((p) => (
-            <button key={p} type="button" className={`cx-btn cx-btn--sm ${filter === p ? "" : "cx-btn--ghost"}`} aria-pressed={filter === p} onClick={() => setFilter(p)}>
-              {p === "ALL" ? "All" : PHASE_LABEL[p]} ({counts[p] ?? 0})
-            </button>
-          ))}
-        </div>
+        <Segmented<"ALL" | RunPhase>
+          label="Filter events by phase"
+          value={filter}
+          onChange={setFilter}
+          options={(["ALL", "OPEN", "CLOSED", "CANCELLED"] as const).map((p) => ({ value: p, label: `${p === "ALL" ? "All" : PHASE_LABEL[p]} (${counts[p] ?? 0})` }))}
+        />
         <div className="cx-row">
           <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => void load()}><RefreshCw size={16} aria-hidden="true" /> Refresh</button>
           <Link href="/green-room" className="cx-btn cx-btn--gold cx-btn--sm"><Plus size={16} aria-hidden="true" /> New event</Link>
@@ -53,13 +57,11 @@ export default function SeasonList() {
       <p className="cx-small cx-muted" role="status" aria-live="polite">{updated ? `Updates every 10 seconds. Last checked ${istStamp(updated)}.` : ""}</p>
 
       {runs === null && !error ? (
-        <div className="cx-grid cx-grid--2" aria-busy="true" aria-label="Loading events">
-          {[0, 1, 2].map((i) => <div key={i} className="cx-panel"><div className="cx-skeleton" style={{ width: "60%", marginBottom: 12 }} /><div className="cx-skeleton" style={{ width: "90%", marginBottom: 12 }} /><div className="cx-skeleton" style={{ width: "40%" }} /></div>)}
-        </div>
+        <SkeletonCards n={4} label="Loading events" />
       ) : null}
 
       {runs && runs.length === 0 ? (
-        <div className="cx-empty">
+        <div className="cx-empty cc-swap">
           <h2>The season has not begun</h2>
           <p className="cx-muted" style={{ maxWidth: "50ch", margin: "0 auto var(--s4)" }}>No event has been uploaded yet. Bring a guest roster to the Green Room, or watch a sample show play out in under a minute.</p>
           <div className="cx-row" style={{ justifyContent: "center" }}>
@@ -69,14 +71,15 @@ export default function SeasonList() {
         </div>
       ) : null}
 
-      {runs && runs.length > 0 && shown.length === 0 ? <div className="cx-empty"><p>No {PHASE_LABEL[filter as RunPhase].toLowerCase()} events.</p></div> : null}
+      {runs && runs.length > 0 && shown.length === 0 ? <div className="cx-empty cc-swap"><p>No {PHASE_LABEL[filter as RunPhase].toLowerCase()} events.</p></div> : null}
 
-      <ul className="cx-grid cx-grid--2" style={{ listStyle: "none", padding: 0, margin: 0 }}>
-        {shown.map((r) => {
+      <ul className="cx-grid cx-grid--season" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        {shown.map((r, i) => {
           const pct = r.capacity > 0 ? Math.min(100, Math.round((r.headcount / r.capacity) * 100)) : 0;
           const full = r.headcount >= r.capacity;
           return (
-            <li key={r.runId}>
+            <li key={r.runId} className="cc-enter" style={{ animationDelay: `${staggerDelay(i, 70, 560)}ms` }}>
+              <Tilt style={{ height: "100%", borderRadius: "var(--r-md)" }}>
               <article className="cx-panel" style={{ height: "100%", display: "flex", flexDirection: "column", gap: "var(--s3)" }}>
                 <div className="cx-row cx-row--between" style={{ alignItems: "flex-start" }}>
                   <div style={{ minWidth: 0 }}>
@@ -87,10 +90,10 @@ export default function SeasonList() {
                 </div>
                 <div>
                   <div className="cx-row cx-row--between cx-small" style={{ marginBottom: 6 }}>
-                    <span><strong>{r.headcount}</strong> of {r.capacity} seats{r.phase === "OPEN" ? " so far" : ""}</span>
+                    <span><strong><CountUp value={r.headcount} duration={900} /></strong> of {r.capacity} seats{r.phase === "OPEN" ? " so far" : ""}</span>
                     <span className="cx-muted">{pct}%{full ? " · full" : ""}</span>
                   </div>
-                  <div className={`cx-meter ${full ? "cx-meter--waitlist" : ""}`} role="img" aria-label={`${r.headcount} of ${r.capacity} seats filled`}><span style={{ width: `${pct}%` }} /></div>
+                  <div className={`cx-meter ${full ? "cx-meter--waitlist" : ""}`} role="img" aria-label={`${r.headcount} of ${r.capacity} seats filled`}><span className="cc-fill" style={{ transform: `scaleX(${pct / 100})` }} /></div>
                 </div>
                 <div className="cx-row cx-small cx-muted" style={{ gap: "var(--s2) var(--s4)" }}>
                   <span><Users size={14} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> {r.guests} invited</span>
@@ -98,9 +101,10 @@ export default function SeasonList() {
                   <span>{r.mailMode === "sandbox" ? <><FlaskConical size={14} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Sandbox mail</> : <><Mail size={14} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Live mail</>}</span>
                 </div>
                 <div style={{ marginTop: "auto" }}>
-                  <Link href={`/events/${encodeURIComponent(r.runId)}`} className="cx-btn cx-btn--ghost cx-btn--sm" aria-label={`Open ${safeName(r.eventName)}`}>Open the Stage <ArrowRight size={16} aria-hidden="true" /></Link>
+                  <Link href={`/events/${encodeURIComponent(r.runId)}`} className="cx-btn cx-btn--ghost cx-btn--sm" aria-label={`Open the Stage for ${safeName(r.eventName)}`}>Open the Stage <ArrowRight size={16} aria-hidden="true" /></Link>
                 </div>
               </article>
+              </Tilt>
             </li>
           );
         })}

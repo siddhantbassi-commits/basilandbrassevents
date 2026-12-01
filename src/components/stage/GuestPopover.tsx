@@ -1,6 +1,6 @@
 "use client";
 import { forwardRef } from "react";
-import { Check, Crown, Hourglass, MailX, X as XIcon, ScrollText } from "lucide-react";
+import { Check, Crown, Hourglass, MailX, X as XIcon, ScrollText, UserCheck } from "lucide-react";
 import type { GuestRow } from "@/lib/types";
 import { formatIst } from "@/lib/engine/client";
 import { DietIcon } from "./DietIcon";
@@ -18,13 +18,15 @@ export interface PopoverProps {
   style: React.CSSProperties;
   onWhy: (guestId: string) => void;
   onClose: () => void;
+  /** Event-night check-in (closed runs): how much of this party is at the door. */
+  here?: { arrived: number; seats: number } | null;
   pinned: boolean;
   onEnter: () => void;
   onLeave: () => void;
 }
 
 /** The guest's full row: reason, requested seats, dietary, when they decided, and the way into "Why this number". */
-const GuestPopover = forwardRef<HTMLDivElement, PopoverProps>(function GuestPopover({ row, heldFor, slot, partySize, chairLabel, style, onWhy, onClose, pinned, onEnter, onLeave }, ref) {
+const GuestPopover = forwardRef<HTMLDivElement, PopoverProps>(function GuestPopover({ row, heldFor, slot, partySize, chairLabel, style, onWhy, onClose, pinned, onEnter, onLeave, here }, ref) {
   const subject = row ?? heldFor ?? null;
   if (!subject) return null;
   const st = STATUS[subject.status];
@@ -55,6 +57,9 @@ const GuestPopover = forwardRef<HTMLDivElement, PopoverProps>(function GuestPopo
         ) : (
           <>
             <div><dt>Seats</dt><dd>{subject.status === "ATTENDING" ? `${subject.seats} held` : "0 held"}{subject.requestedSeats !== subject.seats ? `, ${subject.requestedSeats} requested` : ""}</dd></div>
+            {here && (
+              <div data-testid="stage-pop-here"><dt>Door</dt><dd className="stg-pop-here"><UserCheck size={13} aria-hidden="true" /> {here.arrived}/{here.seats} here</dd></div>
+            )}
             <div>
               <dt>Dietary</dt>
               <dd>

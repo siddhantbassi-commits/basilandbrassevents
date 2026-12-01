@@ -6,6 +6,9 @@ import { RefreshCw } from "lucide-react";
 import type { MessageRecord, RunSummary, RunView } from "@/lib/types";
 import { fetchMessages, fetchRun, fetchRuns } from "@/lib/client/api";
 import { Notice, Spinner } from "./ui";
+import { ChairWaffle, DietRing, FlowFunnel, HourRing } from "@/components/diagrams/InsightForms";
+import { SkeletonCards } from "@/components/motion/Skeleton";
+import { replyHours } from "./insights";
 import { COST_HIGH, COST_LOW, WRONG_ONE_IN, dietaryMix, funnelOf, moneySaved, replyHistogram, reminderDraw, rupees } from "./insights";
 import { safeName } from "./fmt";
 
@@ -85,13 +88,14 @@ export default function InsightsView() {
   const hist = useMemo(() => replyHistogram((data ?? []).map((d) => ({ run: d.view.run, messages: d.messages }))), [data]);
   const draw = useMemo(() => reminderDraw((data ?? []).map((d) => ({ messages: d.messages }))), [data]);
   const diet = useMemo(() => dietaryMix(views), [views]);
+  const hours = useMemo(() => replyHours((data ?? []).flatMap((d) => d.messages)), [data]);
   const closed = views.filter((v) => v.run.phase === "CLOSED").length;
   const money = useMoney(closed);
   const totalReplies = hist.reduce((a, b) => a + b, 0);
   const totalDraw = draw.afterInitial + draw.afterReminder1 + draw.afterReminder2 + draw.afterClarify;
 
   if (error) return <Notice tone="error" role="alert" title="Insights could not be loaded">{error} <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => void load()}>Try again</button></Notice>;
-  if (!data) return <Spinner label="Counting the house" />;
+  if (!data) return <SkeletonCards n={4} label="Counting the house" />;
   if (data.length === 0) {
     return (
       <div className="cx-empty">
@@ -117,16 +121,11 @@ export default function InsightsView() {
         <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => void load()} disabled={busy}><RefreshCw size={16} aria-hidden="true" className={busy ? "cx-spin" : undefined} /> Refresh</button>
       </div>
 
-      <div className="cx-grid cx-grid--2">
+      <div className="cx-dash">
         <section className="cx-panel" aria-labelledby="ins-funnel">
           <h2 id="ins-funnel" style={{ marginTop: 0, fontSize: "1.5rem" }}>The response funnel</h2>
           <p className="cx-muted cx-small">Of everyone invited across these events, how many answered, said yes, and got a seat.</p>
-          <HBars title="Response funnel" max={funnel.invited} bars={[
-            { label: "Invited", value: funnel.invited, color: "var(--velvet-glow)" },
-            { label: `Answered${pct(funnel.answered, funnel.invited)}`, value: funnel.answered, color: "var(--pending)" },
-            { label: `Said yes${pct(funnel.coming, funnel.invited)}`, value: funnel.coming, color: "var(--brass)" },
-            { label: `Seated${pct(funnel.seated, funnel.invited)}`, value: funnel.seated, color: "var(--attending)" },
-          ]} />
+          <FlowFunnel funnel={funnel} />
           <p className="cx-small cx-muted" style={{ margin: 0 }}>Also: {funnel.declined} declined or unclear, {funnel.waitlisted} waitlisted, {funnel.silent} never answered.</p>
           <DataTable caption="Response funnel" head={["Stage", "Guests"]} rows={[["Invited", funnel.invited], ["Answered", funnel.answered], ["Said yes", funnel.coming], ["Seated", funnel.seated], ["Declined", funnel.declined], ["Waitlisted", funnel.waitlisted], ["Never answered", funnel.silent]]} />
         </section>
@@ -171,14 +170,25 @@ export default function InsightsView() {
         <section className="cx-panel" aria-labelledby="ins-diet">
           <h2 id="ins-diet" style={{ marginTop: 0, fontSize: "1.5rem" }}>Dietary mix</h2>
           <p className="cx-muted cx-small">People with each requirement, over everyone seated across these events.</p>
-          {diet.length === 0 ? <NoData what="No seated guest has stated a dietary need." /> : (
-            <HBars title="Dietary requirements" bars={diet.slice(0, 8).map((d, i) => ({ label: d.label, value: d.count, color: ["var(--attending)", "var(--brass)", "var(--pending)", "var(--waitlist)", "var(--noreply)", "var(--velvet-glow)", "var(--declined)", "var(--brass-dim)"][i % 8]! }))} />
-          )}
+          {diet.length === 0 ? <NoData what="No seated guest has stated a dietary need." /> : <DietRing diet={diet} />}
           <DataTable caption="Dietary requirements" head={["Requirement", "People"]} rows={diet.map((d) => [d.label, d.count])} />
+        </section>
+
+        <section className="cx-panel" aria-labelledby="ins-waffle">
+          <h2 id="ins-waffle" style={{ marginTop: 0, fontSize: "1.5rem" }}>The house, as a hundred chairs</h2>
+          <p className="cx-muted cx-small">Every chair is one percent of the {funnel.invited} guests invited across these events: seated, waitlisted, declined or unclear, and not yet answered.</p>
+          {funnel.invited === 0 ? <NoData what="Nobody has been invited yet." /> : <ChairWaffle funnel={funnel} />}
+        </section>
+        <section className="cx-panel" aria-labelledby="ins-hours">
+          <h2 id="ins-hours" style={{ marginTop: 0, fontSize: "1.5rem" }}>When in the day replies arrive</h2>
+          <p className="cx-muted cx-small">Replies by hour of day, Indian time, from the real timestamps on each message. Brighter and longer means more replies that hour.</p>
+          {hours.every((n) => n === 0) ? <NoData what="Replies will appear here once guests answer." /> : <HourRing hours={hours} />}
+          <DataTable caption="Replies by hour of day (Indian time)" head={["Hour", "Replies"]} rows={hours.map((n, h) => [`${String(h).padStart(2, "0")}:00`, n]).filter((r) => (r[1] as number) > 0)} />
         </section>
       </div>
 
-      <section className="cx-panel" style={{ marginTop: "var(--s4)" }} aria-labelledby="ins-cap">
+      <div className="cx-dash cx-dash--tail">
+      <section className="cx-panel" aria-labelledby="ins-cap">
         <h2 id="ins-cap" style={{ marginTop: 0, fontSize: "1.5rem" }}>Headcount against capacity, event by event</h2>
         <p className="cx-muted cx-small">The outline is the room; the fill is the headcount. Capacity is never exceeded.</p>
         <svg className="cx-chart" viewBox={`0 0 760 ${views.length * 44 + 8}`} role="img" aria-labelledby="ins-cap-t">
@@ -199,7 +209,7 @@ export default function InsightsView() {
         <DataTable caption="Headcount against capacity" head={["Event", "Headcount", "Capacity", "Phase"]} rows={views.map((v) => [`${v.run.eventId} ${safeName(v.run.eventName)}`, v.outcome.totalHeadcount, v.run.capacity, v.run.phase])} />
       </section>
 
-      <section className="cx-card" style={{ marginTop: "var(--s4)" }} aria-labelledby="ins-money">
+      <section className="cx-card" aria-labelledby="ins-money">
         <p className="cx-eyebrow" style={{ color: "#7d5d14" }}>An estimate, not a promise</p>
         <h2 id="ins-money" style={{ marginTop: 0, color: "#3a0a17" }}>Money saved</h2>
         {closed === 0 ? (
@@ -219,6 +229,7 @@ export default function InsightsView() {
         </ol>
         <p className="cx-small cx-muted">This is an estimate built on the brief's own averages, not a measurement. It does not claim that every headcount here would have been wrong, only what the average would predict. Sample shows count too, so treat this as an illustration.</p>
       </section>
+      </div>
     </div>
   );
 }

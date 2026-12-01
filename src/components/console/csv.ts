@@ -1,5 +1,6 @@
 /** CSV for the caterer brief. Pure. Cells that could be read as spreadsheet formulas are neutralised. */
-import type { GuestRow } from "@/lib/types";
+import type { EventDetails, GuestRow } from "@/lib/types";
+import { detailLines } from "@/lib/engine/event-details";
 import { allergyParties, allergyTotals } from "@/lib/allergy";
 import { dietaryWords, type PlanTable } from "./tablePlan";
 
@@ -20,6 +21,8 @@ export interface BriefInput {
   dietary: { label: string; count: number }[];
   rows: GuestRow[];
   tables: PlanTable[];
+  /** Optional when and where from the Event sheet. */
+  details?: EventDetails;
 }
 
 export function buildCatererCsv(b: BriefInput): string {
@@ -28,6 +31,7 @@ export function buildCatererCsv(b: BriefInput): string {
   const lines: string[] = [
     csvLine(["Event", b.eventName]),
     csvLine(["Event id", b.eventId]),
+    ...detailLines(b.details).map((l) => csvLine([l.label, l.value])),
     csvLine(["Status", b.provisional ? "PROVISIONAL (window still open)" : "FINAL"]),
     csvLine(["Venue capacity", b.capacity]),
     csvLine(["Total headcount (guests plus plus-ones)", b.totalHeadcount]),
@@ -48,6 +52,7 @@ export function buildCatererCsv(b: BriefInput): string {
 export function buildCatererText(b: BriefInput): string {
   const out = [
     `${b.eventName} (${b.eventId}): ${b.provisional ? "PROVISIONAL headcount, the RSVP window is still open" : "final headcount"}`,
+    ...(detailLines(b.details).length > 0 ? ["", ...detailLines(b.details).map((l) => `${l.label}: ${l.value}`)] : []),
     "",
     `Total headcount: ${b.totalHeadcount} (guests plus plus-ones, venue capacity ${b.capacity})`,
     "",

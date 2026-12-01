@@ -34,23 +34,26 @@ afterEach(async () => { await db.close(); });
 const queue = (runId: string, guestId: string | null, kind: "INITIAL" | "REMINDER" | "CLARIFY", seq: number, to = "ann@example.com") =>
   store.queueMessage({ runId, guestId, kind, seq, to, from: "me@x.test", subject: "[EV-01] s", body: "b", providerMessageId: `<${Math.random()}@x>`, at: T });
 
+const ALL_MIGRATIONS = fs.readdirSync(path.join(process.cwd(), "supabase/migrations")).filter((f) => f.endsWith(".sql")).sort();
+
 describe("migrations", () => {
   it("apply in order, record themselves, and are idempotent", async () => {
     const fresh = await createPgliteDb();
     const first = await applyMigrations(fresh);
-    expect(first.applied).toEqual(["20261129000100_schema.sql", "20261129000200_service_support.sql"]);
+    expect(first.applied).toEqual(ALL_MIGRATIONS);
+    expect(ALL_MIGRATIONS).toEqual(expect.arrayContaining(["20261129000100_schema.sql", "20261129000200_service_support.sql", "20261130000100_checkin.sql", "20261201000100_event_details.sql"]));
     const second = await applyMigrations(fresh);
     expect(second.applied).toEqual([]);
-    expect(second.skipped).toHaveLength(2);
+    expect(second.skipped).toHaveLength(ALL_MIGRATIONS.length);
     const rows = await fresh.query<{ name: string }>("select name from schema_migrations order by name");
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(ALL_MIGRATIONS.length);
     await fresh.close();
   });
 
   it("two migrators at once apply each file once", async () => {
     const fresh = await createPgliteDb();
     const [a, b] = await Promise.all([applyMigrations(fresh), applyMigrations(fresh)]);
-    expect(a.applied.length + b.applied.length).toBe(2);
+    expect(a.applied.length + b.applied.length).toBe(ALL_MIGRATIONS.length);
     await fresh.close();
   });
 
@@ -58,7 +61,7 @@ describe("migrations", () => {
     const fresh = await createPgliteDb();
     await fresh.exec(fs.readFileSync(path.join(process.cwd(), "supabase/migrations/20261129000100_schema.sql"), "utf8"));
     const r = await applyMigrations(fresh);
-    expect(r.applied).toEqual(["20261129000200_service_support.sql"]);
+    expect(r.applied).toEqual(ALL_MIGRATIONS.slice(1));
     expect(r.skipped).toEqual(["20261129000100_schema.sql"]);
     await fresh.close();
   });

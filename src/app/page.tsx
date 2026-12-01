@@ -2,9 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, Download, Play } from "lucide-react";
 import RosterUpload from "@/components/console/RosterUpload";
-import Beats from "@/components/shell/landing/Beats";
+import DetailTabs from "@/components/shell/landing/DetailTabs";
 import StagePreview from "@/components/shell/landing/StagePreview";
 import StatStrip from "@/components/shell/landing/StatStrip";
+import { Reveal, Stagger } from "@/components/motion/Reveal";
+import { JourneyDiagram } from "@/components/diagrams";
 import styles from "@/components/shell/landing/landing.module.css";
 
 export const metadata: Metadata = {
@@ -18,7 +20,7 @@ export default function Home() {
       <section className={styles.hero} aria-labelledby="hero-h">
         <div className={styles.beam} aria-hidden="true" />
         <div className={`cc-container ${styles.heroGrid}`}>
-          <div>
+          <Stagger step={50}>
             <p className="cc-eyebrow">Basil &amp; Brass Events · RSVP and headcount desk</p>
             <h1 id="hero-h" className={styles.h1}>
               Know the headcount <em>before</em> the caterer asks.
@@ -42,25 +44,33 @@ export default function Home() {
               <li>Never over capacity</li>
               <li>The caterer is never contacted</li>
             </ul>
-          </div>
-          <StagePreview />
+          </Stagger>
+          <Reveal delay={260}><StagePreview /></Reveal>
         </div>
       </section>
 
       <div className="cc-container">
-        <StatStrip />
+        <section className={`${styles.section} ${styles.journey}`} aria-labelledby="journey-h">
+          <Reveal className={`${styles.sectionHead} ${styles.journeyHead}`}>
+            <p className="cc-eyebrow">The journey of an invitation</p>
+            <h2 id="journey-h">From a spreadsheet to one number</h2>
+            <p>Watch one roster become invitations, replies, tidy cards, a full room and a single headcount for the host.</p>
+          </Reveal>
+          <div className={styles.journeyDiagram}><JourneyDiagram /></div>
+          <div className={styles.journeyStats}><StatStrip /></div>
+        </section>
 
-        <section className={styles.section} aria-labelledby="how-h">
-          <div className={styles.sectionHead}>
-            <p className="cc-eyebrow">How it works</p>
-            <h2 id="how-h">Four beats, from invitation to curtain call</h2>
-            <p>Each step is fixed by rules you can read, and every guest&apos;s seat can be explained in their own words.</p>
-          </div>
-          <Beats />
+        <section id="details" className={styles.section} aria-labelledby="detail-h" style={{ scrollMarginTop: "calc(var(--nav-h) + 12px)" }}>
+          <Reveal className={styles.sectionHead}>
+            <p className="cc-eyebrow">The detail, one click away</p>
+            <h2 id="detail-h">How it works, the rules, and what it never does</h2>
+            <p>The short version of every rule, in one place. Pick a tab; each one is also written out in full on the pages linked below.</p>
+          </Reveal>
+          <Reveal><DetailTabs /></Reveal>
         </section>
 
         <section id="upload" className={styles.section} aria-labelledby="upload-h" style={{ scrollMarginTop: "calc(var(--nav-h) + 12px)" }}>
-          <div className={styles.uploadWrap}>
+          <Reveal className={styles.uploadWrap}>
             <div className={styles.uploadCopy}>
               <p className="cc-eyebrow">Your turn</p>
               <h2 id="upload-h" style={{ fontSize: "clamp(1.9rem, 4.5vw, 3rem)" }}>Bring the guest list</h2>
@@ -77,14 +87,14 @@ export default function Home() {
             <div className={styles.uploadBox}>
               <RosterUpload />
             </div>
-          </div>
+          </Reveal>
         </section>
 
-        <nav className={styles.more} aria-label="Learn more">
+        <Stagger as="nav" className={styles.more} aria-label="Learn more">
           <Link href="/how-it-works" className={styles.moreLink}><strong>The rules, in full</strong><span>Every reminder, waitlist and tie-break, explained.</span></Link>
           <Link href="/trust" className={styles.moreLink}><strong>What is guaranteed</strong><span>And, plainly, what is not.</span></Link>
           <Link href="/api-docs" className={styles.moreLink}><strong>For developers</strong><span>A REST API with copy-paste curl.</span></Link>
-        </nav>
+        </Stagger>
       </div>
     </>
   );

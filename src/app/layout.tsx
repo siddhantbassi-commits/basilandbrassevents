@@ -3,8 +3,11 @@ import { Cormorant_Garamond, Inter, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import Curtain from "@/components/curtain/Curtain";
 import Footer from "@/components/shell/Footer";
+import ShellGate from "@/components/shell/ShellGate";
 import ShellOverlays from "@/components/shell/ShellOverlays";
 import TopNav from "@/components/shell/TopNav";
+import MotionProvider from "@/components/motion/MotionProvider";
+import RouteProgress from "@/components/motion/RouteProgress";
 import { HEAD_SCRIPT } from "@/components/shell/theme";
 
 const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "600", "700"], style: ["normal", "italic"], variable: "--font-cormorant", display: "swap" });
@@ -37,13 +40,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <a href="#main" className="cc-skip">Skip to content</a>
-        <Curtain />
-        <TopNav />
-        <main id="main" className="cc-main" tabIndex={-1}>
-          {children}
-        </main>
-        <Footer commit={commit} />
-        <ShellOverlays />
+        <MotionProvider>
+          <ShellGate>
+            <RouteProgress />
+            <Curtain />
+            <TopNav />
+          </ShellGate>
+          <main id="main" className="cc-main" tabIndex={-1}>
+            {children}
+          </main>
+          <ShellGate>
+            <Footer commit={commit} />
+            <ShellOverlays />
+          </ShellGate>
+        </MotionProvider>
       </body>
     </html>
   );

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ExternalLink, Play } from "lucide-react";
 import CopyButton from "./CopyButton";
 import { Chip, Notice, Spinner } from "./ui";
+import { SkeletonRows } from "@/components/motion/Skeleton";
+import { Reveal } from "@/components/motion/Reveal";
 
 interface Param { name: string; in: string; required?: boolean; description?: string; schema?: { type?: string; enum?: string[] }; example?: unknown }
 interface Op {
@@ -62,7 +64,7 @@ function Try({ path }: { path: string }) {
     <div style={{ marginTop: "var(--s3)" }}>
       <button type="button" className="cx-btn cx-btn--gold cx-btn--sm" onClick={() => void run()} disabled={busy}><Play size={16} aria-hidden="true" /> {busy ? "Sending..." : "Try it now"}</button>
       {out ? (
-        <div style={{ marginTop: "var(--s2)" }} aria-live="polite">
+        <div className="cc-swap" style={{ marginTop: "var(--s2)" }} aria-live="polite">
           <p className="cx-small" style={{ margin: "0 0 4px" }}>Response <strong>{out.status || "no answer"}</strong></p>
           <pre className="cx-code" style={{ maxHeight: 280 }}>{out.text}</pre>
         </div>
@@ -108,19 +110,19 @@ export default function ApiDocs() {
         <CopyButton text={`export BASE=${base}`} label="Copy: export BASE" />
       </div>
       {error ? <Notice tone="error" role="alert" title={error}><button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => void load()}>Try again</button></Notice> : null}
-      {!doc && !error ? <Spinner label="Reading the API description" /> : null}
+      {!doc && !error ? <SkeletonRows n={4} label="Reading the API description" /> : null}
       {doc ? (
         <>
-          <div className="cx-panel cx-prose">
+          <div className="cx-panel cx-prose cc-swap">
             <h2 style={{ marginTop: 0 }}>{doc.info.title} <span className="cx-muted cx-small cx-mono">v{doc.info.version}</span></h2>
             <p className="cx-muted">{doc.info.description}</p>
             <p>Set these once in your terminal. <span className="cx-mono">RUN_ID</span> comes from the upload response (an event id such as EV-01 also works and means the newest run of that event).</p>
             <pre className="cx-code">{`export BASE=${base}\nexport RUN_ID=<the runId from the upload response>`}</pre>
           </div>
           {groups.map(([tag, ops]) => (
-            <section key={tag} aria-labelledby={`tag-${tag}`}>
+            <Reveal as="section" key={tag} aria-labelledby={`tag-${tag}`}>
               <h2 id={`tag-${tag}`}>{tag}</h2>
-              <div className="cx-mail">
+              <div className="cx-mail cx-mail--cols">
                 {ops.map(({ method, path, op }) => (
                   <details key={`${method} ${path}`} className="cx-mailitem">
                     <summary>
@@ -153,7 +155,7 @@ export default function ApiDocs() {
                   </details>
                 ))}
               </div>
-            </section>
+            </Reveal>
           ))}
         </>
       ) : null}

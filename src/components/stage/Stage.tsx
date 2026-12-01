@@ -7,7 +7,7 @@
 import "./stage.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { LayoutGrid, Maximize2, Minus, Plus, Rows3, Sparkles, Table2, Users } from "lucide-react";
+import { DoorOpen, LayoutGrid, Maximize2, Minus, Plus, Rows3, Sparkles, Table2, Users } from "lucide-react";
 import type { RunView } from "@/lib/types";
 import WhyThisNumber from "@/components/console/WhyThisNumber";
 import RoomSvg, { type ChairItem } from "./RoomSvg";
@@ -48,6 +48,7 @@ export default function Stage({ view, onChanged }: { view: RunView; onChanged?: 
   const [find, setFind] = useState("");
   const [why, setWhy] = useState<string | null>(null);
   const [availW, setAvailW] = useState(1100);
+  const [availH, setAvailH] = useState(0);
   const [ready, setReady] = useState(false);
   const [finale, setFinale] = useState(0); // 0 = not playing, otherwise a key that restarts the effect
   const [flyers, setFlyers] = useState<Flyer[]>([]);
@@ -85,6 +86,9 @@ export default function Stage({ view, onChanged }: { view: RunView; onChanged?: 
 
   const owners = useMemo(() => ownersOf(placement), [placement]);
   const byId = useMemo(() => new Map(rows.map((r) => [r.guestId, r])), [rows]);
+  // event-night check-in: who is through the door (only a closed run has arrivals)
+  const arrivedMap = closed ? view.arrived : undefined;
+  const arrivedTotal = closed ? view.counts.arrivedPeople ?? Object.values(view.arrived ?? {}).reduce((a, b) => a + b, 0) : 0;
   const silentIds = view.outcome.silentVips;
   const held = useMemo(() => (open ? heldChairs(owners, Math.min(capacity, MAX_CHAIRS), silentIds.length) : []), [open, owners, capacity, silentIds.length]);
 
@@ -93,7 +97,7 @@ export default function Stage({ view, onChanged }: { view: RunView; onChanged?: 
   const occupiedCount = owners.size;
   const chairCount = everySeat ? capacity : Math.max(1, occupiedCount);
   const density = pickDensity(chairCount);
-  const layout = useMemo(() => layoutRoom(chairCount, mode, density, availW), [chairCount, mode, density, availW]);
+  const layout = useMemo(() => layoutRoom(chairCount, mode, density, availW, availH || undefined), [chairCount, mode, density, availW, availH]);
   const packed = useMemo(() => packedPositions(owners), [owners]);
 
   const items = useMemo(() => {
@@ -107,32 +111,38 @@ export default function Stage({ view, onChanged }: { view: RunView; onChanged?: 
       if (o && row) {
         per[chair.group] = (per[chair.group] ?? 0) + 1;
         const fresh = diff.promoted.includes(row.guestId) ? "promoted" : diff.joined.includes(row.guestId) ? "join" : null;
-        out.push({ chair, key: chairIdx, kind: o.slot === 0 ? "guest" : "plus", row, slot: o.slot, partySize: placement.get(row.guestId)?.length ?? 1, fresh });
+        const here = o.slot < (arrivedMap?.[row.guestId] ?? 0);
+        out.push({ chair, key: chairIdx, kind: o.slot === 0 ? "guest" : "plus", row, slot: o.slot, partySize: placement.get(row.guestId)?.length ?? 1, fresh, here });
       } else if (everySeat) out.push({ chair, key: chairIdx, kind: held.includes(chairIdx) ? "held" : "empty" });
     };
     if (everySeat) for (let i = 0; i < Math.min(capacity, layout.chairs.length); i++) place(i, i);
     else for (const [chairIdx, pos] of packed) place(chairIdx, pos);
     return { list: out, per };
-  }, [layout, owners, byId, diff, held, everySeat, capacity, packed, placement]);
+  }, [layout, owners, byId, diff, held, everySeat, capacity, packed, placement, arrivedMap]);
 
   const waitlist = useMemo(() => rows.filter((r) => r.status === "WAITLISTED").sort((a, b) => (a.waitlistPosition ?? 999) - (b.waitlistPosition ?? 999)), [rows]);
   const away = useMemo(() => rows.filter((r) => r.status === "DECLINED" || r.status === "NO_REPLY"), [rows]);
   const attendingParties = rows.filter((r) => r.status === "ATTENDING").length;
   const headcount = view.outcome.totalHeadcount;
   const plusOnes = Math.max(0, headcount - attendingParties);
-  const summary = `${view.run.eventName}: ${headcount} of ${capacity} seats taken, ${attendingParties} guests and ${plusOnes} plus-ones, across ${layout.groups.length} ${mode === "tables" ? "tables" : "rows"}. ${waitlist.length} waiting in the wings, ${away.filter((r) => r.status === "DECLINED").length} declined, ${away.filter((r) => r.status === "NO_REPLY").length} not replied${held.length ? `, ${held.length} seat${held.length === 1 ? "" : "s"} held for a silent VIP` : ""}. Use the Table view button for a full list of every guest.`;
+  const summary = `${view.run.eventName}: ${headcount} of ${capacity} seats taken, ${attendingParties} guests and ${plusOnes} plus-ones, across ${layout.groups.length} ${mode === "tables" ? "tables" : "rows"}. ${waitlist.length} waiting in the wings, ${away.filter((r) => r.status === "DECLINED").length} declined, ${away.filter((r) => r.status === "NO_REPLY").length} not replied${held.length ? `, ${held.length} seat${held.length === 1 ? "" : "s"} held for a silent VIP` : ""}.${closed ? ` On the night: ${arrivedTotal} of ${headcount} people have arrived.` : ""} Use the Table view button for a full list of every guest.`;
 
   // ---- measure the room, so tables wrap to the width available
   useEffect(() => {
     const el = roomRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const measure = () => setAvailW(Math.max(280, Math.round(el.clientWidth / 40) * 40));
+    const measure = () => {
+      setAvailW(Math.max(280, Math.round(el.clientWidth / 40) * 40));
+      setAvailH(Math.round(Math.min(window.innerHeight * 0.78, 1300) / 40) * 40 - 40); // the room's own max-height, less its padding
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
+    window.addEventListener("resize", measure);
     const t = setTimeout(() => setReady(true), 600);
     return () => {
       ro.disconnect();
+      window.removeEventListener("resize", measure);
       clearTimeout(t);
     };
   }, [asTable]);
@@ -318,6 +328,14 @@ export default function Stage({ view, onChanged }: { view: RunView; onChanged?: 
 
       <div className="stg-frame" ref={frameRef} data-dim={dimmed ? "on" : "off"} data-finale={finale > 0 ? "on" : "off"}>
         <Proscenium view={view} now={now} reduced={reduced} landing={finale > 0} />
+        {closed && (
+          <div className="stg-night" role="status" data-testid="stage-night">
+            <span className="stg-night-label"><DoorOpen size={15} aria-hidden="true" /> On the night</span>
+            <span className="stg-night-count" data-testid="stage-night-count">{arrivedTotal} of {headcount} people here</span>
+            <span className="stg-night-bar" aria-hidden="true"><span style={{ width: `${headcount > 0 ? Math.min(100, Math.round((arrivedTotal / headcount) * 100)) : 0}%` }} /></span>
+            <a className="stg-night-link" href="#check-in">Open check-in</a>
+          </div>
+        )}
         <div className="stg-house">
           <div className="stg-center">
             {asTable ? (
@@ -326,7 +344,7 @@ export default function Stage({ view, onChanged }: { view: RunView; onChanged?: 
               <>
                 <div className="stg-room" ref={roomRef} onKeyDown={(e) => e.key === "Escape" && activeKey != null && (e.stopPropagation(), closePop(true))}>
                   {chairCount > 0 && items.list.length > 0 ? (
-                    <div className="stg-canvas" style={{ width: `${zoom * 100}%`, maxWidth: `${Math.round(W * 1.12 * zoom)}px`, aspectRatio: `${W} / ${H}` }}>
+                    <div className="stg-canvas" style={{ width: `${zoom * 100}%`, maxWidth: `${Math.round(W * 1.3 * zoom)}px`, aspectRatio: `${W} / ${H}` }}>
                       <RoomSvg layout={layout} items={items.list} occupiedPerGroup={items.per} highlightKey={activeKey ?? (find ? placement.get(find)?.[0] ?? null : null)} reduced={reduced || !ready} label={summary} describedBy="stage-summary" first={false} />
                       <div className="stg-layer">
                         {interactive.map((it) => {
@@ -336,7 +354,7 @@ export default function Stage({ view, onChanged }: { view: RunView; onChanged?: 
                           const label =
                             it.kind === "held"
                               ? `${it.chair.label}: held for a silent VIP`
-                              : `${it.chair.label}: ${it.kind === "plus" ? `plus-one, guest of ${it.row?.name}` : it.row ? describeRow(it.row) : ""}`;
+                              : `${it.chair.label}: ${it.kind === "plus" ? `plus-one, guest of ${it.row?.name}` : it.row ? describeRow(it.row) : ""}${it.here ? ", arrived" : ""}`;
                           return (
                             <button
                               key={it.key}
@@ -374,6 +392,7 @@ export default function Stage({ view, onChanged }: { view: RunView; onChanged?: 
                             heldFor={activeHeldFor}
                             slot={active.slot ?? 0}
                             partySize={active.partySize ?? 1}
+                            here={closed && active.row?.status === "ATTENDING" && active.row.seats > 0 ? { arrived: Math.min(active.row.seats, arrivedMap?.[active.row.guestId] ?? 0), seats: active.row.seats } : null}
                             chairLabel={active.chair.label}
                             style={popStyle}
                             onWhy={openWhy}
@@ -422,7 +441,7 @@ export default function Stage({ view, onChanged }: { view: RunView; onChanged?: 
       </div>
 
       <Tray rows={away} onWhy={openWhy} />
-      <Legend />
+      <Legend showArrived={closed} />
 
       {why && byId.has(why) && <WhyThisNumber view={view} runId={runId} guestId={why} onClose={() => setWhy(null)} onChanged={onChanged} />}
     </section>

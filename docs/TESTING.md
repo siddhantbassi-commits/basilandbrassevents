@@ -1,8 +1,32 @@
 # Testing
 
-The product makes one promise: the same inputs give the same headcount, and nothing is emailed that the brief forbids. The tests are arranged to attack that promise from several directions. Counts are filled in by the lead from the last run of `npm run check`.
+The product makes one promise: the same inputs give the same headcount, and nothing is emailed that the brief forbids. The tests are arranged to attack that promise from several directions.
 
-**Verified (last full run, 29 November 2026):** 917 automated unit, property and integration tests across 40 files (engine, reply reader, data and mail layer, API, UI helpers) · typecheck and production build clean · 36 browser tests plus a control audit that clicks every button and link on all 12 pages and a live event page (desktop and phone width) · a marker-style script of 137 cases (valid scenarios and 97 invalid or edge inputs) against the live site · a real end-to-end run with live email through Gmail · Gemini reply reader scored on 251 labelled replies: 99.6% intent accuracy, every seat count and dietary reading right, zero false "yes" (this set was also used to tune the prompt, so treat it as an upper bound; on 54 replies held out beforehand it was 96.3%).
+## Counts from the last full run
+
+Taken from `npx vitest run` and `npx tsc --noEmit` on 1 December 2026 (the tree was still changing, so rerun `npm run check` for the exact figure of any later commit).
+
+- **Typecheck:** `npx tsc --noEmit` exits 0.
+- **vitest:** 65 test files, **1281 tests, all passing**, in about 40 seconds. By folder under `tests/`:
+
+| Folder | Files | Tests | What |
+|---|---|---|---|
+| `engine` | 7 | 304 | roster parser, fold, planner, allocator, outcome, emails, reply token, properties and oracle |
+| `ai` | 6 | 209 | reply reader, rules reader, quote stripping, auto-reply detection, prompt, golden set (offline) |
+| `api` | 9 | 197 | routes, intake, final-email parsing, OpenAPI, client key, secret scan |
+| `details` | 6 | 143 | optional event details: parsing, calendar file, emails, host views, route, service |
+| `ui` | 13 | 135 | Stage geometry and seating helpers, console helpers, allergy, motion and diagram timelines |
+| `service` | 8 | 82 | lifecycle, exactly-once, edges, load, model, fakes |
+| `rsvp` | 6 | 66 | guest link: token, form, copy, emails, service, API |
+| `attention` | 2 | 45 | Needs-you rules and gathering |
+| `db` | 1 | 30 | migrations, store, guards, triggers |
+| `grader` | 4 | 30 | the grader simulator's own builders and parsing, and an in-process run |
+| `share` | 2 | 22 | client-view token and redaction |
+| `mail` | 1 | 18 | recipient guard, sandbox, cap, SMTP composition, inbound parsing |
+
+- **Playwright** (`npm run e2e`, `npm run e2e:live`; not run for this update because other work was in progress on the tree): 10 spec files in `tests/e2e` with 57 test blocks, each run in a desktop and a phone project (`playwright.config.ts`). `a11y.spec.ts` (6), `checkin.spec.ts` (6), `controls.spec.ts` (8), `details.spec.ts` (4), `flow.spec.ts` (3), `motion.spec.ts` (7), `needs-you.spec.ts` (4), `pages.spec.ts` (4), `rsvp.spec.ts` (8), `share.spec.ts` (7). The number in brackets is the count of `test(...)` blocks declared in the file, not a measured pass count.
+- **Golden set** (`tests/golden/live-results.json`, prompt version `reply-reader/2026-11-29.6`, run on 29 November 2026): 251 labelled replies, 227 answered by Gemini and 24 by the rules reader. Intent accuracy 99.6 percent, exact seat counts and dietary readings 100 percent of those scored, 0 false "yes". 88 of the 251 are flagged `heldOut` (written after the prompt was fixed): 87 of the 88 read exactly right, 0 false "yes". The set was also used while tuning the prompt, so treat the all-items figure as an upper bound and the held-out figure as the fairer one.
+- **Grader simulator:** `scripts/lib/scenarios.ts` holds 29 scenario entries and `scripts/lib/exceptions.ts` 39 table entries (some entries expand to several inputs); it prints its own totals when run. A run against the live site is part of `docs/SUBMISSION-CHECKLIST.md`.
 
 ## Commands
 
@@ -12,6 +36,10 @@ npm test                                        # vitest run
 npx vitest run tests/engine                     # one folder
 npx vitest run tests/engine/properties.test.ts  # one file
 npm run test:watch
+
+# browser tests (Playwright; serves a production build locally on an in-memory database, or targets a live site)
+npx next build && npm run e2e
+npm run e2e:live                                # E2E_BASE_URL=https://basilandbrassevents.vercel.app
 
 # against a running app (local or deployed); BASE_URL is an environment variable
 npx tsx scripts/grader-sim.ts                                   # http://localhost:3000
@@ -43,11 +71,13 @@ npx tsx scripts/schema-check.ts     # applies the migrations to a scratch databa
 | **Chaos** | `tests/service/exactly-once.test.ts`, `edges.test.ts`, `model.test.ts`, `fakes.test.ts` | Gemini down or returning junk (rules fallback, doubtful means a clarifying email); SMTP failing (retry with backoff, permanent 5xx not retried, never marked sent falsely); IMAP down; two ticks at once; a worker that dies holding the lease; a crash between queueing and sending; a crash mid-close. |
 | **Load** | `tests/service/load.test.ts` | Fifteen events of 120 guests each at once: every invitation recorded once, every run closes with exactly one Final headcount. |
 | **Live end to end** | `scripts/live-e2e.ts` | A real run on the deployed app with real Gmail: guests and host are plus-addresses of the project mailbox, replies are real emails to each guest's reply token address. Run by hand; it is not part of CI because it needs the mailbox credentials and takes minutes. |
-| **UI** | `tests/ui/*` (and any end-to-end files added with the pages) | Page and component behaviour. The control audit (every button, link and toggle does something) is listed in `docs/SUBMISSION-CHECKLIST.md`. |
+| **Guest link, details, share, attention** | `tests/rsvp/*`, `tests/details/*`, `tests/share/*`, `tests/attention/*` | The RSVP token (tampering, other secrets, oversize, the same 404 for everything invalid), the strict form schema, a form answer turning into a reading that enters the same path as an email reply ("Not sure yet" leads to one clarification, a decline stops mail, after-close answers are not counted); optional event details (a bad value is a warning, never an error, dates and time zones, cleanliness of every field), the calendar file (CRLF, folding, escaping, no organizer or attendee, attached to CONFIRMED only); the client view's redaction (the whole serialised object is searched for `@`, reasons and roster ids) and token labels (an RSVP token can never open a view); the Needs-you rules (each kind, each severity threshold, ordering, stable ids). |
+| **Check-in** | `tests/db/db.test.ts`, `tests/service/checkin.test.ts`, `tests/api/checkin.test.ts`, `tests/e2e/checkin.spec.ts` | The `guard_arrived` trigger and the service refuse check-in before the close, for a guest who is not attending and above the party's seats; check-in writes no message and changes neither seating nor the Final headcount. |
+| **UI** | `tests/ui/*` (Stage geometry and seating helpers, console helpers, allergy flagging, motion and diagram timelines) and the Playwright specs in `tests/e2e/*` | Pure view logic in vitest. In the browser: every page on desktop and phone width with no console errors (`pages.spec.ts`), accessibility with axe (`a11y.spec.ts`), a control audit that clicks every button, link and toggle (`controls.spec.ts`), the full host flow (`flow.spec.ts`), and one spec each for the RSVP link, event details, check-in, client view, Needs-you and motion. |
 
 ## What CI does
 
-`.github/workflows/ci.yml`, on every push to `main` and every pull request: `npm ci`, `npx tsc --noEmit`, `npx vitest run`, `node scripts/secret-scan.mjs`, `npx next build`. The worker workflow (`tick.yml`) is separate and only calls the deployed app.
+`.github/workflows/ci.yml`, on every push to `main` and every pull request: `npm ci`, `npx tsc --noEmit`, `npx vitest run`, `node scripts/secret-scan.mjs`, `npx next build`. Playwright is not part of CI. The worker workflow (`tick.yml`) is separate and only calls the deployed app.
 
 ## Reading a failure
 

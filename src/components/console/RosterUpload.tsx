@@ -3,14 +3,16 @@ import "./console.css";
 import { useCallback, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, FlaskConical, RefreshCw, Send, Upload, XCircle } from "lucide-react";
-import type { Issue, MailMode } from "@/lib/types";
+import type { EventDetails, Issue, MailMode } from "@/lib/types";
+import { summariseEventDetails } from "@/lib/engine/event-details";
 import { uploadRoster, validateRoster, type ApiFail } from "@/lib/client/api";
 import { peekEvent, type EventPeek } from "./xlsxPeek";
 import { Notice, Spinner } from "./ui";
+import Spark from "@/components/motion/Spark";
 import { minutesWords } from "./fmt";
 
 type Checked =
-  | { kind: "ready"; eventId?: string; guestCount?: number; warnings: Issue[]; peek: EventPeek | null }
+  | { kind: "ready"; eventId?: string; guestCount?: number; warnings: Issue[]; peek: EventPeek | null; details?: EventDetails }
   | { kind: "problems"; message: string; errors: Issue[]; warnings: Issue[]; status: number; peek: EventPeek | null };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -28,7 +30,7 @@ function IssueList({ issues, tone }: { issues: Issue[]; tone: "error" | "warn" }
   return (
     <ul className={`cx-issues ${tone === "warn" ? "cx-issues--warn" : ""}`}>
       {issues.map((i, n) => (
-        <li key={`${i.code}-${n}`}>
+        <li key={`${i.code}-${n}`} style={{ ["--i" as string]: n }}>
           {where(i) ? <span className="where">{where(i)}</span> : null}
           {i.message}
         </li>
@@ -70,7 +72,7 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
     setBusy("checking");
     const [r, peek] = await Promise.all([validateRoster(f), peekEvent(f)]);
     setBusy("idle");
-    if (r.ok) setChecked({ kind: "ready", eventId: r.eventId, guestCount: r.guestCount, warnings: r.warnings ?? [], peek });
+    if (r.ok) setChecked({ kind: "ready", eventId: r.eventId, guestCount: r.guestCount, warnings: r.warnings ?? [], peek, ...(r.details ? { details: r.details } : {}) });
     else if (r.status === 429 || r.status === 0 || r.status >= 500 || (r.status === 400 && r.errors.length === 0)) setFailure(r);
     else setChecked({ kind: "problems", message: r.message, errors: r.errors, warnings: r.warnings, status: r.status, peek });
   }, []);
@@ -148,6 +150,8 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
         </div>
         <p className="cx-small" style={{ margin: "var(--s4) 0 0" }}>
           <a href="/BasilBrass_Input_Template.xlsx" download><Download size={14} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Download the blank template</a>
+          {" · "}
+          <a href="/BasilBrass_Input_Template_with_details.xlsx" download><Download size={14} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> Template with event details (date, venue)</a>
         </p>
       </div>
 
@@ -157,7 +161,8 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
         {sampleError ? <Notice tone="error" role="alert">{sampleError}</Notice> : null}
 
         {checked?.kind === "ready" && busy !== "sending" ? (
-          <div className="cx-panel" data-testid="roster-ready">
+          <div className="cx-panel cc-swap" data-testid="roster-ready" style={{ position: "relative" }}>
+            <span style={{ position: "absolute", left: 34, top: 40 }}><Spark burst={1} count={14} radius={52} /></span>
             <Notice tone="ok" title={`Ready: ${checked.eventId ?? peek?.eventId ?? "event"}, ${plural(checked.guestCount ?? 0, "guest", "guests")}${peek?.capacity !== undefined ? `, capacity ${peek.capacity}` : ""}`}>
               <p>
                 {peek?.eventName ? <>{peek.eventName}. </> : null}
@@ -165,6 +170,9 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
                 Every guest will get one email with three questions. Nothing has been sent yet.
               </p>
             </Notice>
+            {summariseEventDetails(checked.details) ? (
+              <p data-testid="roster-details" style={{ marginTop: "var(--s3)" }}><strong>Event details found:</strong> {summariseEventDetails(checked.details)}. They go into the guest emails, a calendar invite and the caterer brief.</p>
+            ) : null}
             {checked.warnings.length > 0 ? (
               <>
                 <h3 style={{ marginTop: "var(--s4)", fontSize: "1.1rem" }}><AlertTriangle size={16} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> {plural(checked.warnings.length, "warning", "warnings")}. These do not stop the run.</h3>
@@ -184,7 +192,7 @@ export default function RosterUpload({ compact = false }: { compact?: boolean })
         ) : null}
 
         {checked?.kind === "problems" && busy !== "sending" ? (
-          <div className="cx-panel" data-testid="roster-problems">
+          <div className="cx-panel cc-swap" data-testid="roster-problems">
             <Notice tone="error" title={checked.errors.length > 0 ? `${plural(checked.errors.length, "problem", "problems")} found. Nothing was sent to any guest.` : checked.message} role="alert">
               <p>Fix everything below in the spreadsheet, then choose the file again. All problems are listed in one pass.</p>
             </Notice>

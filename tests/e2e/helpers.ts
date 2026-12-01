@@ -3,7 +3,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { buildRosterXlsx } from "../helpers/xlsx";
 
-export const ROUTES = ["/", "/green-room", "/events", "/mail", "/insights", "/ask", "/how-it-works", "/trust", "/api-docs", "/help", "/privacy", "/demo"];
+export const ROUTES = ["/", "/green-room", "/events", "/mail", "/needs-you", "/insights", "/ask", "/how-it-works", "/trust", "/api-docs", "/help", "/privacy", "/demo"];
 
 /** Collects console errors and page errors; known harmless noise is ignored. */
 export function watchErrors(page: Page): string[] {

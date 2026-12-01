@@ -1,0 +1,38 @@
+/* The Needs you inbox. Prefix ny-; uses the design tokens only, so both themes work. */
+.ny { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); }
+.ny > * { min-width: 0; }
+.ny-head { display: flex; gap: var(--s4); flex-wrap: wrap; align-items: flex-start; justify-content: space-between; }
+.ny-headline { margin: 0 !important; font-size: clamp(1.5rem, 4vw, 2.1rem) !important; }
+.ny-updated { margin: var(--s1) 0 0; }
+.ny-filters { display: flex; gap: var(--s4); flex-wrap: wrap; align-items: flex-end; justify-content: space-between; }
+.ny-eventsel { display: grid; gap: var(--s1); min-width: min(100%, 240px); }
+.ny-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s3); }
+.ny-card { background: var(--bg-raised); border: 1px solid var(--line); border-left-width: 5px; border-radius: var(--r-md); padding: var(--s4) var(--s5); display: grid; gap: var(--s2); }
+.ny-card--urgent { border-left-color: var(--noreply); }
+.ny-card--soon { border-left-color: var(--waitlist); }
+.ny-card--heads { border-left-color: var(--pending); }
+.ny-card--skel { gap: var(--s3); border-left-color: var(--line); }
+.ny-card__top { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; }
+.ny-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-pill); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; border: 1px solid; }
+.ny-badge--urgent { background: var(--noreply-bg); border-color: var(--noreply); color: var(--noreply-text); }
+.ny-badge--soon { background: var(--waitlist-bg); border-color: var(--waitlist); color: var(--waitlist-text); }
+.ny-badge--heads { background: var(--pending-bg); border-color: var(--pending); color: var(--pending-text); }
+.ny-badge svg { flex: none; }
+.ny-event { overflow-wrap: anywhere; }
+.ny-title { margin: 0 !important; font-size: 1.2rem !important; overflow-wrap: anywhere; }
+.ny-detail { margin: 0; max-width: 72ch; color: var(--text); }
+.ny-card__foot { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; margin-top: var(--s2); }
+.ny-empty { text-align: center; padding: var(--s7) var(--s4); display: grid; gap: var(--s2); justify-items: center; }
+.ny-empty h2 { margin: 0 !important; }
+.ny-empty p { margin: 0; }
+.ny-art { max-width: 100%; height: auto; }
+.ny-error { display: grid; gap: var(--s3); justify-items: start; }
+.ny-note { margin: var(--s2) 0 0; }
+@media (max-width: 480px) {
+  .ny-card { padding: var(--s4); }
+  .ny-filters { align-items: stretch; }
+}
+
+/* wide screens: the inbox becomes a grid of cards, newest urgency first, left to right */
+@media (min-width: 1200px) { .ny-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; } .ny-list > li { display: grid; } }
+@media (min-width: 1900px) { .ny-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

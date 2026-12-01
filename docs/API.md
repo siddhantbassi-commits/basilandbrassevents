@@ -80,6 +80,22 @@ curl -sS -X POST "$BASE/api/validate" -F "file=@roster.xlsx"
 
 `200 { "ok": true, "valid": true, "eventId": "EV-01", "guestCount": 3, "errors": [], "warnings": [] }`, or the same error statuses as the upload (`422` roster problems, `415`, `413`, `400`) with `"valid": false`.
 
+### Optional event details: when and where
+
+Beyond the brief, the `Event` sheet may carry **optional** columns (header matching ignores case, spaces, underscores, hyphens and dots, like every other header). With none of them present everything behaves exactly as before.
+
+| Column | Meaning |
+|---|---|
+| `event_date_time` (also `event_date`, `date_time`, `starts_at`) | When it happens, **India time (Asia/Kolkata)**: an Excel date or date-time cell, `2026-12-12 19:30`, `2026-12-12T19:30`, or text like `12 Dec 2026 7:30 pm`. A date with no time is date-only (an all-day calendar entry). An explicit `Z` or `+hh:mm` offset is honoured. |
+| `duration_minutes` | 15 to 1440. Default 180 when blank. |
+| `venue_name`, `venue_address`, `dress_code`, `notes` | One clean line each (control characters and line breaks are replaced by spaces), at most 120, 240, 80 and 500 characters. |
+
+A value that cannot be read (an unparseable date, a bad duration) or that had to be shortened is a **warning** with code `BAD_OPTIONAL_FIELD`, and that one field is ignored: it never stops a valid roster. `POST /api/validate` returns the details it found as `details` (`startMs`, `dateOnly`, `durationMinutes`, `venueName`, `venueAddress`, `dressCode`, `notes`), and `GET /api/events/:id` carries the same object as `run.details` (absent when the sheet had none), so a page header can show it.
+
+When present, the details appear in the invitation, reminder and clarifying emails (a "When and where" block before the opt-out line), in the confirmation email (same block, plus an attached `invite.ics`), on the guest's RSVP page (everyone except a guest who declined) and in the caterer brief. Subjects, limits, the Final headcount and escalation emails, the waitlist notice and the rule that the caterer is never contacted do not change. In the Mail Room a confirmation email that carries an invite shows the line `[attachment: invite.ics]`.
+
+`GET /api/rsvp/:token/calendar` returns that guest's calendar file (`Content-Type: text/calendar`, `Content-Disposition: attachment; filename="invite.ics"`; the one non-JSON success response in this API). A bad token, a cancelled event or an event with no date is a `404`.
+
 ## 3. List runs: `GET /api/events`
 
 ```bash
@@ -168,6 +184,19 @@ curl -sS -X POST "$BASE/api/events/$RUN_ID/override" -H "Content-Type: applicati
 
 `200 { "ok": true, "runId", "message" }`. `409` when the service refuses (already closed), `400` for a bad `seats` (whole number 0 to 1000) or missing `guest_id`.
 
+### Event-night check-in: `POST /api/events/:id/checkin`
+
+Beyond the brief. After the window has closed the host (or a door person) taps guests off as they arrive. It only counts people through the door: it sends no email and never changes the seating, the Final headcount or any limit.
+
+```bash
+# 2 of the party have arrived (an absolute count, so repeating it changes nothing)
+curl -sS -X POST "$BASE/api/events/$RUN_ID/checkin" -H "Content-Type: application/json" -d '{"guest_id":"G004","arrived":2}'
+# the whole party is here (present: false means nobody)
+curl -sS -X POST "$BASE/api/events/$RUN_ID/checkin" -H "Content-Type: application/json" -d '{"guest_id":"G004","present":true}'
+```
+
+`200 { "ok": true, "guestId", "name", "arrived", "seats", "changed", "totalArrived", "totalExpected" }`. Errors: `400` missing `guest_id`, `404` unknown event or guest, `409` the run is not closed yet (or was cancelled) or the guest is not ATTENDING, `422` `arrived` missing, not a whole number, negative or more than the seats the party holds, `503` database down. Each change is in the audit log (`actor: host`, `action: CHECKIN`, `detail: { before, after, seats }`). `GET /api/events/:id` then carries `arrived` (guest id to count, only guests with someone through the door) and `counts.arrivedPeople` once the run is closed.
+
 ## 9. Worker tick: `POST /api/worker/tick`
 
 Processes everything due. Needs the secret in `x-cron-secret` or as a bearer token; `401` otherwise. `GET` is accepted too (Vercel Cron uses GET with the bearer header).
@@ -187,6 +216,25 @@ curl -sS "$BASE/api/openapi.json"
 ```
 
 Health is always HTTP 200: `{ "ok": true, "db": true, "ai": true, "mail": { "mode": "sandbox", "smtp": false, "imap": false }, "commit": "a1b2c3d", "service": "curtain-call", "time": "..." }`. Unconfigured mail is reported, not fatal. If the service layer cannot report at all the body says `"ok": false, "degraded": true` and lists the problem.
+
+## 11. Beyond the brief: the Needs-you inbox and the read-only client view
+
+Neither sends an email, and neither can change seating, a limit or the Final headcount.
+
+**`GET /api/attention`** is the inbox: everything a person should act on across the 60 most recent events, ranked (urgent, then soon, then heads-up, then nearest deadline, then oldest). `tick=0` skips the lazy tick; `limit` is 1 to 60. It never waits more than about 8 seconds (`partial: true` when it gave up on a slow run).
+
+```bash
+curl -sS "$BASE/api/attention"
+# { "ok": true, "items": [ { "id": "SILENT_VIP:<runId>:G004", "severity": "urgent", "kind": "SILENT_VIP", "runId": "...", "eventName": "Autumn Gala",
+#     "guestName": "Meera Iyer", "title": "VIP Meera Iyer has not replied", "detail": "The window closes in 42 minutes and ...", "href": "/events/<runId>#guests", "dueAt": 1795002700000 } ],
+#   "counts": { "urgent": 1, "soon": 0, "headsUp": 0 }, "generatedAt": 1795000100000, "partial": false }
+```
+
+Kinds and when they are urgent: `SILENT_VIP` (an open run, a VIP with no reply; urgent when the window closes within 60 minutes), `CLOSING_SOON` (open run closing within 60 minutes with undecided guests; urgent within 15), `BOUNCED_ADDRESS`, `SEND_FAILED` (a failed or long-queued message; a Final headcount or ESCALATION email that did not send is always urgent), `UNMATCHED_REPLY`, `UNCLEAR_STUCK`, `PLUS_ONE_UNKNOWN`, `WAITLIST_PRESSURE`, `OVER_CAPACITY_WARNING`. Cancelled runs give nothing; a run closed more than 48 hours ago gives nothing except an unsent host email. The rules live in `src/lib/attention/rules.ts` (pure, tested).
+
+**`POST /api/events/:id/share`** returns `{ "ok": true, "url": "https://.../view/<token>" }`, a shareable live link for the agency's client. The token is stateless (HMAC, label `view:v1`, bound to the run only, the same secret as the RSVP link: `RSVP_SECRET`, else derived from `CRON_SECRET`, else the feature is off and this answers 503). An RSVP token never opens a view and a view token never opens an RSVP page.
+
+**`GET /api/view/:token`** is what the page `/view/<token>` polls every 5 seconds. It returns a redacted picture built by copying an allow-list: event name and id, phase, countdown data, capacity, headcount, free seats, projected range, and per guest only an opaque id, "First L." name, status, seats, VIP flag, dietary labels and waitlist position. Never an email address, roster guest id, reason, audit or message text, mail count, warning, host address, event details, Final headcount email text, escalation or bounce flag (`src/lib/share/redact.ts`, with tests that serialise the whole object and look for `@` and reason text). Any invalid token is the same plain `404`; a cancelled event is `410`. The page is `noindex` and `no-referrer`.
 
 ## Worked example: a full run
 

@@ -76,3 +76,47 @@
 .moreLink strong { display: block; font-family: var(--font-display); font-size: 1.4rem; font-weight: 600; margin-bottom: 4px; }
 .moreLink span { color: var(--text-muted); font-size: .9rem; }
 .statNum, .previewNums, .beatN { font-variant-numeric: lining-nums; }
+
+.twoUp { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+
+/* ---- wide screens: the hero and the journey ---- */
+.heroGrid { min-height: clamp(480px, 70vh, 840px); }
+@media (min-width: 1440px) { .heroGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: var(--s7); } .lede { max-width: 56ch; } }
+.journey { display: grid; gap: var(--s4) var(--s6); grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "diagram" "stats"; }
+.journey > .section { padding: 0; }
+.journeyHead { grid-area: head; margin-bottom: 0; }
+.journeyDiagram { grid-area: diagram; min-width: 0; }
+.journeyStats { grid-area: stats; min-width: 0; }
+.journeyStats .stats { padding-block: 0; }
+@media (min-width: 1920px) {
+  .journey { grid-template-columns: minmax(380px, 0.36fr) minmax(0, 1fr); grid-template-areas: "head diagram" "stats diagram"; align-items: start; align-content: start; }
+  .journeyDiagram { position: sticky; top: calc(var(--nav-h) + 24px); }
+  .journeyStats .statGrid { grid-template-columns: minmax(0, 1fr); }
+  .journeyStats .statNum { font-size: 2.4rem; }
+  .journeyStats .stat { padding: var(--s4) var(--s5); }
+}
+
+/* ---- the tabbed detail block ---- */
+.detailTabs { --tabs-gap: var(--s5); }
+.detailTabs :global(.cc-tabs__box) { margin-top: var(--s5); }
+.panelBody { display: grid; gap: var(--s5); }
+.panelLede { margin: 0; max-width: var(--measure); color: var(--text-muted); font-size: 1.02rem; }
+.panelMore { margin: 0; }
+.inlineLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.infoCard { position: relative; padding: var(--s4) var(--s5) var(--s5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-raised); }
+.infoCard h3 { font-size: 1.3rem; margin: var(--s3) 0 var(--s2); }
+.infoCard p { margin: 0; color: var(--text-muted); font-size: .93rem; max-width: 46ch; }
+.infoIcon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--brass-bright); background: color-mix(in srgb, var(--brass) 14%, var(--bg-sunken)); border: 1px solid var(--line-strong); }
+.ruleList { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2) var(--s5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+.ruleList li { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-raised); font-size: .93rem; }
+.ruleList strong { color: var(--text); }
+.ruleList span:not(.ruleN) { color: var(--text-muted); }
+.ruleN { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--velvet); color: #f6efe0; border: 1px solid var(--brass-dim); font-size: .78rem; font-weight: 700; font-variant-numeric: lining-nums; }
+.neverList { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.neverList li { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s4) var(--s5); border: 1px solid var(--line); border-left: 4px solid var(--noreply); border-radius: var(--r-md); background: var(--bg-raised); font-size: .95rem; color: var(--text-muted); }
+.neverList li > svg { flex: none; margin-top: 3px; color: var(--noreply-text); }
+.neverList strong { color: var(--text); }
+@media (min-width: 1000px) { .twoUp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (min-width: 1440px) { .beats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 700px) and (max-width: 1919px) { .journeyStats .statGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .journeyStats .statNum { font-size: clamp(1.9rem, 3.2vw, 2.8rem); } }

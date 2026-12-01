@@ -15,7 +15,7 @@ Curtain Call is built by several people at once. Four files fix the seams. Do no
 
 ## The brief, in one place
 
-Input: `.xlsx` with sheet **Guests** (`guest_id`, `name`, `email`, `vip`) and sheet **Event** (`event_id`, `event_name`, `venue_capacity`, `host_email`, `reminder_gap_minutes`, `rsvp_window_minutes`, one data row). Guests are reachable by email only. The system talks to guests and the host only, never the caterer.
+Input: `.xlsx` with sheet **Guests** (`guest_id`, `name`, `email`, `vip`) and sheet **Event** (`event_id`, `event_name`, `venue_capacity`, `host_email`, `reminder_gap_minutes`, `rsvp_window_minutes`, one data row). The `Event` sheet may also carry OPTIONAL columns `event_date_time`, `duration_minutes`, `venue_name`, `venue_address`, `dress_code`, `notes` (when and where; see docs/API.md). They change no rule below: a bad optional value is only a `BAD_OPTIONAL_FIELD` warning, subjects, limits, the Final headcount and escalation emails are unchanged, and the caterer is never contacted. Guests are reachable by email only. The system talks to guests and the host only, never the caterer.
 
 1. Every guest is emailed once at the start: coming? bringing anyone? dietary requirements?
 2. Non-repliers get a reminder after the gap; **at most two reminders**.
@@ -71,7 +71,7 @@ Epoch milliseconds everywhere in code. Under the demo clock (sandbox runs only) 
 
 ## API (owner: Agent D, thin wrappers over the service)
 
-`POST /api/events` (multipart field of any name, or raw `.xlsx` body, or JSON `{ "file_base64": "..." }`), `POST /api/validate` (same body, sends nothing), `GET /api/events` (list), `GET /api/events/:id` (RunView, lazy tick), `GET /api/events/:id/final` (parsed lines plus the raw email), `GET /api/events/:id/messages`, `POST /api/events/:id/replies`, `POST /api/events/:id/close`, `POST /api/events/:id/cancel`, `POST /api/events/:id/override`, `POST /api/worker/tick` (secret header `x-cron-secret` or `Authorization: Bearer <CRON_SECRET>`), `GET /api/health`, `GET /api/openapi.json`. Errors are always JSON `{ ok:false, message, errors?: Issue[] }`. CORS open for GET.
+`POST /api/events` (multipart field of any name, or raw `.xlsx` body, or JSON `{ "file_base64": "..." }`), `POST /api/validate` (same body, sends nothing), `GET /api/events` (list), `GET /api/events/:id` (RunView, lazy tick), `GET /api/events/:id/final` (parsed lines plus the raw email), `GET /api/events/:id/messages`, `POST /api/events/:id/replies`, `POST /api/events/:id/close`, `POST /api/events/:id/cancel`, `POST /api/events/:id/override`, `POST /api/events/:id/checkin` (event-night check-in, closed runs only, sends no mail), `POST /api/worker/tick` (secret header `x-cron-secret` or `Authorization: Bearer <CRON_SECRET>`), `GET /api/health`, `GET /api/openapi.json`. Errors are always JSON `{ ok:false, message, errors?: Issue[] }`. CORS open for GET.
 
 ## Final email format (exact)
 

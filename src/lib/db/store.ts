@@ -11,9 +11,10 @@
  *  - storeInbound: one stored copy per provider message id.
  */
 import type {
-  DietaryItem, FinalOutcome, Intent, Issue, MailMode, MessageKind, MessageRecord, MessageStatus, Reading, RosterGuest, RunConfig, RunPhase,
+  DietaryItem, EventDetails, FinalOutcome, Intent, Issue, MailMode, MessageKind, MessageRecord, MessageStatus, Reading, RosterGuest, RunConfig, RunPhase,
 } from "../types";
 import { normaliseEmail } from "../addresses";
+import { sanitizeDetails } from "../engine/event-details";
 import { isRaisedException, isUniqueViolation, type Db, type Queryable, type Row } from "./port";
 
 export const MAX_SEND_ATTEMPTS = 5;
@@ -65,7 +66,7 @@ export interface GuestDb extends RosterGuest {
   bouncedAt: number | null;
 }
 
-export interface StoredMessage extends Omit<MessageRecord, "runId"> {
+export interface StoredMessage extends Omit<MessageRecord, "runId" | "html"> {
   runId: string | null;
   html: string | null;
   providerMessageId: string | null;
@@ -118,6 +119,8 @@ export interface NewRun {
   clientKey?: string;
   warnings: Issue[];
   guests: RosterGuest[];
+  /** Optional when and where (from the Event sheet). */
+  details?: EventDetails;
 }
 
 export interface QueueInput {
@@ -155,6 +158,11 @@ export interface InboundInput {
   late: boolean;
 }
 
+/** Event-night check-in: the outcome of setting a party's arrived count. */
+export type SetArrivedResult =
+  | { ok: true; guestId: string; name: string; before: number; after: number; seats: number; changed: boolean; totalArrived: number; totalExpected: number }
+  | { ok: false; code: "RUN_NOT_FOUND" | "GUEST_NOT_FOUND" | "NOT_CLOSED" | "NOT_ATTENDING" | "BAD_COUNT"; phase?: RunPhase; seats?: number; status?: string; name?: string };
+
 export interface RunCounts {
   emailsSent: number;
   remindersSent: number;
@@ -166,7 +174,21 @@ export interface RunCounts {
 
 // ---------------------------------------------------------------- mappers
 
+/** The optional event details columns of a run row, or undefined when all are null (an event without them). */
+function detailsOfRow(r: Row): EventDetails | undefined {
+  const start = ms(r.event_start);
+  return sanitizeDetails({
+    ...(start !== null ? { startMs: start, dateOnly: r.event_date_only === true } : {}),
+    durationMinutes: r.event_duration_minutes === null || r.event_duration_minutes === undefined ? undefined : num(r.event_duration_minutes),
+    venueName: textOrNull(r.venue_name) ?? undefined,
+    venueAddress: textOrNull(r.venue_address) ?? undefined,
+    dressCode: textOrNull(r.dress_code) ?? undefined,
+    notes: textOrNull(r.event_notes) ?? undefined,
+  });
+}
+
 function toRun(r: Row): RunRecord {
+  const details = detailsOfRow(r);
   return {
     runId: text(r.id),
     shortCode: text(r.short_code),
@@ -180,6 +202,7 @@ function toRun(r: Row): RunRecord {
     closesAt: msReq(r.closes_at),
     mailMode: r.mail_mode === "sandbox" ? "sandbox" : "live",
     clockSpeed: num(r.clock_speed, 1),
+    ...(details ? { details } : {}),
     phase: text(r.phase) as RunPhase,
     closedAt: ms(r.closed_at),
     warnings: Array.isArray(r.warnings) ? (r.warnings as Issue[]) : [],
@@ -234,8 +257,9 @@ function toMessage(r: Row): StoredMessage {
   };
 }
 
-export function toMessageRecord(m: StoredMessage): MessageRecord {
+export function toMessageRecord(m: StoredMessage, withHtml = false): MessageRecord {
   return {
+    ...(withHtml && m.html ? { html: m.html } : {}),
     id: m.id, runId: m.runId ?? "", guestId: m.guestId, direction: m.direction, kind: m.kind, seq: m.seq, to: m.to, from: m.from,
     subject: m.subject, body: m.body, status: m.status, at: m.at, ...(m.error ? { error: m.error } : {}),
   };
@@ -295,16 +319,20 @@ export function createStore(db: Db) {
     /** Creates the run and all its guests in one transaction. Retries on the (very unlikely) short code clash. */
     async createRun(n: NewRun): Promise<RunRecord> {
       let lastError: unknown;
+      const details = sanitizeDetails(n.details);
       for (let attempt = 0; attempt < 6; attempt += 1) {
         const code = attempt === 0 && n.shortCode ? n.shortCode : randomShortCode();
         try {
           return await db.tx(async (q) => {
             const rows = await q.query(
               `insert into runs (short_code, event_id, event_name, venue_capacity, host_email, reminder_gap_minutes, rsvp_window_minutes,
-                                 started_at, closes_at, mail_mode, clock_speed, source, client_key, warnings)
-               values ($1,$2,$3,$4,$5,$6,$7,$8::timestamptz,$9::timestamptz,$10,$11,$12,$13,$14::jsonb) returning *`,
+                                 started_at, closes_at, mail_mode, clock_speed, source, client_key, warnings,
+                                 event_start, event_date_only, event_duration_minutes, venue_name, venue_address, dress_code, event_notes)
+               values ($1,$2,$3,$4,$5,$6,$7,$8::timestamptz,$9::timestamptz,$10,$11,$12,$13,$14::jsonb,$15::timestamptz,$16,$17,$18,$19,$20,$21) returning *`,
               [code, n.eventId, n.eventName, n.capacity, normaliseEmail(n.hostEmail), n.reminderGapMinutes, n.rsvpWindowMinutes, iso(n.startedAt), iso(n.closesAt),
-                n.mailMode, n.clockSpeed, n.source ?? null, n.clientKey ?? null, json(n.warnings)],
+                n.mailMode, n.clockSpeed, n.source ?? null, n.clientKey ?? null, json(n.warnings),
+                details?.startMs !== undefined ? iso(details.startMs) : null, details?.startMs !== undefined ? details.dateOnly === true : null,
+                details?.durationMinutes ?? null, details?.venueName ?? null, details?.venueAddress ?? null, details?.dressCode ?? null, details?.notes ?? null],
             );
             const run = toRun(rows[0] as Row);
             for (let i = 0; i < n.guests.length; i += 500) {
@@ -432,6 +460,58 @@ export function createStore(db: Db) {
       return r.length === 1;
     },
 
+    // ------------------------------------------------------------ event-night check-in
+    /**
+     * Sets how many people of one party have arrived (an ABSOLUTE count, so concurrent taps are last-write-wins and can never
+     * push the count past the seats or below zero). Allowed only for a guest whose frozen final status is ATTENDING, and only
+     * once the run is CLOSED; the database trigger `guard_arrived` repeats both rules. An unchanged count writes nothing (idempotent).
+     * A change is recorded in the audit log in the same transaction. This never queues a message: check-in sends no mail.
+     */
+    async setArrived(runId: string, guestId: string, arrived: number | "all", o: { atMs: number; reason?: string }): Promise<SetArrivedResult> {
+      if (!isUuid(runId)) return { ok: false, code: "RUN_NOT_FOUND" };
+      return db.tx(async (q) => {
+        const g = await q.query("select name, arrived from guests where run_id = $1 and guest_id = $2 for update", [runId, guestId]);
+        const r = await q.query("select phase, outcome from runs where id = $1", [runId]);
+        if (r.length !== 1) return { ok: false, code: "RUN_NOT_FOUND" } as SetArrivedResult;
+        const run = r[0] as Row;
+        const phase = text(run.phase) as RunPhase;
+        if (g.length !== 1) return { ok: false, code: "GUEST_NOT_FOUND", phase } as SetArrivedResult;
+        const guest = g[0] as Row;
+        const name = text(guest.name);
+        const before = num(guest.arrived);
+        const outcome = run.outcome && typeof run.outcome === "object" ? (run.outcome as FinalOutcome) : null;
+        if (phase !== "CLOSED" || !outcome) return { ok: false, code: "NOT_CLOSED", phase, name } as SetArrivedResult;
+        const row = outcome.rows.find((x) => x.guestId === guestId);
+        if (!row || row.status !== "ATTENDING" || row.seats <= 0) return { ok: false, code: "NOT_ATTENDING", phase, name, status: row?.status } as SetArrivedResult;
+        const seats = row.seats;
+        const after = arrived === "all" ? seats : arrived;
+        if (!Number.isInteger(after) || after < 0 || after > seats) return { ok: false, code: "BAD_COUNT", phase, seats, name } as SetArrivedResult;
+        const changed = after !== before;
+        if (changed) {
+          await q.query("update guests set arrived = $3, arrived_at = $4::timestamptz where run_id = $1 and guest_id = $2", [runId, guestId, after, after > 0 ? iso(o.atMs) : null]);
+          await addAudit(q, [{
+            runId, guestId, actor: "host", action: "CHECKIN", reason: o.reason?.trim() ? o.reason.trim().slice(0, 300) : undefined, at: o.atMs,
+            detail: { before, after, seats, name },
+          }]);
+        }
+        const t = await q.query<{ c: number }>("select coalesce(sum(arrived), 0)::int as c from guests where run_id = $1", [runId]);
+        return { ok: true, guestId, name, before, after, seats, changed, totalArrived: num(t[0]?.c), totalExpected: outcome.totalHeadcount } as SetArrivedResult;
+      });
+    },
+
+    /** Guests with at least one person arrived: guestId to count, and the total number of people through the door. */
+    async listArrived(runId: string): Promise<{ arrived: Record<string, number>; total: number }> {
+      const r = await db.query("select guest_id, arrived from guests where run_id = $1 and arrived > 0 order by idx", [runId]);
+      const arrived: Record<string, number> = {};
+      let total = 0;
+      for (const x of r) {
+        const n = num((x as Row).arrived);
+        arrived[text((x as Row).guest_id)] = n;
+        total += n;
+      }
+      return { arrived, total };
+    },
+
     /** Guests (with their run) whose address matches, among runs that are still open. For the sender-address fallback. */
     async findOpenGuestsByEmail(email: string): Promise<{ runId: string; guestId: string }[]> {
       const r = await db.query<{ run_id: string; guest_id: string }>(
@@ -535,6 +615,20 @@ export function createStore(db: Db) {
     async countInboundForGuest(runId: string, guestId: string): Promise<number> {
       const r = await db.query<{ c: number }>("select count(*)::int as c from messages where run_id = $1 and guest_id = $2 and direction = 'IN'", [runId, guestId]);
       return num(r[0]?.c);
+    },
+
+    /** The "Needs you" inbox: outbound messages still queued or failed in these runs, without bodies. Read only. */
+    async listOutboundTrouble(runIds: string[], limit = 500): Promise<StoredMessage[]> {
+      if (runIds.length === 0) return [];
+      const r = await db.query(
+        `select id, run_id, guest_id, direction, kind, seq, to_addr, from_addr, '' as subject, '' as body, null as html, status, error,
+                provider_message_id, in_reply_to, attempts, claimed_until, processed_at, late, scheduled_at, created_at, sent_at
+           from messages
+          where run_id = any($1::uuid[]) and direction = 'OUT' and status in ('queued','failed')
+          order by created_at desc, id limit $2`,
+        [runIds, limit],
+      );
+      return r.map((x) => toMessage(x as Row));
     },
 
     /** Mail that belongs to no run (unmatched inbound, roster-problem notices), newest first. */

@@ -1,7 +1,8 @@
 "use client";
 import "./console.css";
-import { useMemo, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Pause, Play, RotateCcw, ShieldCheck, SkipForward } from "lucide-react";
+import { useReducedMotionPref } from "@/components/motion/hooks";
 
 const COLS = ["Trigger", "Input", "Context", "Processing", "AI", "Output"] as const;
 const ROWS = ["Host", "Guest", "The desk (code)", "Gemini (AI)", "Store and mail"] as const;
@@ -38,6 +39,16 @@ const EDGES: [string, string][] = [
   ["p1", "a1"], ["c3", "a1"], ["a1", "a2"], ["a2", "o2"], ["p1", "p2"], ["g2", "o2"], ["o2", "o1"], ["o2", "o3"], ["o2", "o4"], ["c1", "o2"],
 ];
 
+/** The order things happen in, stage by stage (Trigger to Output). Each beat lights these edges and sends a pulse along them. */
+const BEATS: { stage: number; title: string; text: string; edges: [string, string][] }[] = [
+  { stage: 0, title: "Something happens", text: "A host uploads a roster, a guest replies, or the clock says a reminder or the close is due.", edges: [["t1", "i1"], ["t2", "i2"], ["t3", "i3"]] },
+  { stage: 1, title: "A person looks first, then everything is gathered", text: "The roster waits at the review gate until the host presses Send. Settings, rules and the run history join the reply text for preparation.", edges: [["i1", "g1"], ["g1", "p1"], ["i2", "p1"], ["i3", "p1"], ["c2", "p1"], ["c1", "p1"]] },
+  { stage: 2, title: "Code prepares, then hands one reply to Gemini", text: "Plain code validates, matches and cleans. The database guards the hard limits. Gemini is shown one cleaned reply and told what to return.", edges: [["p1", "a1"], ["c3", "a1"], ["p1", "p2"]] },
+  { stage: 3, title: "Code checks the AI", text: "Gemini returns data only. A rules list reads the same reply, and if they disagree, it counts as unclear.", edges: [["a1", "a2"]] },
+  { stage: 4, title: "Code decides", text: "Seating, reminders and every email decision are ordinary, testable code, with the host's call as the second review gate.", edges: [["a2", "o2"], ["g2", "o2"], ["c1", "o2"]] },
+  { stage: 5, title: "Everything goes out, and is kept", text: "One final email to the host, emails to guests (never to a decliner), and a full record behind every screen.", edges: [["o2", "o1"], ["o2", "o3"], ["o2", "o4"]] },
+];
+
 const X0 = 130;
 const CW = 200;
 const BW = 170;
@@ -52,6 +63,26 @@ export default function HowItWorksMap() {
   const all = useMemo(() => [...NODES.map((n) => ({ ...n, gate: false })), ...GATES.map((g) => ({ ...g, gate: true, kind: "human" as const }))], []);
   const byId = useMemo(() => new Map(all.map((n) => [n.id, n])), [all]);
   const [sel, setSel] = useState<string>("a1");
+  const reduced = useReducedMotionPref();
+  const [beat, setBeat] = useState(-1);
+  const [playing, setPlaying] = useState(false);
+  const [run, setRun] = useState(0);
+  useEffect(() => {
+    if (!playing) return;
+    const t = setTimeout(() => {
+      if (beat >= BEATS.length - 1) { setPlaying(false); return; }
+      setBeat((b) => b + 1);
+      setRun((r) => r + 1);
+    }, beat < 0 ? 200 : reduced ? 2200 : 1700);
+    return () => clearTimeout(t);
+  }, [playing, beat, reduced]);
+  const cb = beat >= 0 ? BEATS[beat]! : null;
+  const beatEdges = useMemo(() => new Set((cb?.edges ?? []).map(([a, b]) => `${a}-${b}`)), [cb]);
+  const beatNodes = useMemo(() => new Set((cb?.edges ?? []).flat()), [cb]);
+  const togglePlay = () => { if (!playing && beat >= BEATS.length - 1) { setBeat(-1); } setPlaying((p) => !p); };
+  const next = () => { setPlaying(false); setBeat((b) => (b >= BEATS.length - 1 ? 0 : b + 1)); setRun((r) => r + 1); };
+  const reset = () => { setPlaying(false); setBeat(-1); setRun((r) => r + 1); };
+  const aiOn = playing && (beat === 2 || beat === 3);
   const cur = byId.get(sel)!;
   const linked = useMemo(() => new Set(EDGES.filter(([a, b]) => a === sel || b === sel).flat()), [sel]);
 
@@ -76,6 +107,18 @@ export default function HowItWorksMap() {
   return (
     <div id="component-map">
       <div className="cx-panel cx-panel--tight">
+        <div className="hiw-ctl">
+          <div className="cx-row" role="group" aria-label="Play the map">
+            <button type="button" className="cx-btn cx-btn--gold cx-btn--sm" onClick={togglePlay} aria-label={playing ? "Pause the walk-through" : beat >= BEATS.length - 1 ? "Play the walk-through again" : "Play the walk-through"}>
+              {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />} {playing ? "Pause" : beat >= BEATS.length - 1 ? "Play again" : "Play"}
+            </button>
+            <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={next} aria-label="Step to the next stage"><SkipForward size={16} aria-hidden="true" /> Step</button>
+            <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={reset} disabled={beat < 0 && !playing} aria-label="Reset the walk-through"><RotateCcw size={16} aria-hidden="true" /> Reset</button>
+          </div>
+          <p className="hiw-beat" role="status" aria-live="polite">
+            {cb ? <><strong>{beat + 1} of {BEATS.length}: {COLS[cb.stage]}. {cb.title}.</strong> <span className="cx-muted">{cb.text}</span></> : <span className="cx-muted">Press Play to watch one reply travel from Trigger to Output, in order. The gold diamonds are where a person must look first.</span>}
+          </p>
+        </div>
         <div className="cx-scroll-x">
           <svg className="cx-chart" viewBox={`0 0 ${W} ${H}`} style={{ minWidth: 1000 }} role="group" aria-label="Component map: stages from Trigger to Output, actors as rows">
             <defs>
@@ -95,23 +138,36 @@ export default function HowItWorksMap() {
             ))}
             {EDGES.map(([a, b]) => {
               const on = a === sel || b === sel;
-              return <path key={`${a}-${b}`} d={path(a, b)} fill="none" stroke="var(--brass-bright)" strokeWidth={on ? 2.8 : 1.4} opacity={on ? 1 : 0.4} markerEnd="url(#hiw-arrow)" />;
+              const lit = beatEdges.has(`${a}-${b}`);
+              return <path key={`${a}-${b}`} d={path(a, b)} fill="none" stroke="var(--brass-bright)" strokeWidth={on || lit ? 2.8 : 1.4} opacity={on || lit ? 1 : 0.4} markerEnd="url(#hiw-arrow)" style={{ transition: "opacity .4s, stroke-width .4s" }} />;
             })}
+            {/* the boundary: Gemini reads, code decides */}
+            <g aria-hidden="true" className={`hiw-bound ${aiOn ? "is-on" : ""}`}>
+              <rect x={X0 + 4 * CW + 6} y={Y0 + 2 * RH + 3} width={CW - 12} height={2 * RH - 6} rx="16" fill="none" stroke="var(--brass-bright)" strokeWidth="2" strokeDasharray="6 5" />
+              <text x={X0 + 4 * CW + CW / 2} y={Y0 + 2 * RH + 16} textAnchor="middle" fontSize="10" fontWeight="700" letterSpacing="0.08em" className="muted">CODE CHECKS THE AI</text>
+              <text x={X0 + 4 * CW + CW / 2} y={Y0 + 4 * RH - 7} textAnchor="middle" fontSize="10" fontWeight="700" letterSpacing="0.08em" className="muted">GEMINI READS ONLY</text>
+            </g>
+            {/* data pulses, in order, along the lit edges */}
+            {!reduced && cb ? EDGES.filter(([a, b]) => beatEdges.has(`${a}-${b}`)).map(([a, b], i) => (
+              <circle key={`${run}-${a}-${b}`} className="hiw-pulse" r="6" fill="#fff3c9" stroke="var(--brass)" strokeWidth="2" style={{ offsetPath: `path("${path(a, b)}")`, animationDelay: `${i * 90}ms` }} />
+            )) : null}
             {all.map((n) => {
               const p = pos(n.col, n.row);
               const on = n.id === sel;
               const dim = !on && !linked.has(n.id);
-              const label = `${COLS[n.col]}, ${ROWS[n.row]}: ${n.title}`;
+              const label = `${n.lines.join(" ")}. ${COLS[n.col]}, ${ROWS[n.row]}: ${n.title}`;
               return (
-                <g key={n.id} tabIndex={0} role="button" aria-pressed={on} aria-label={label} onClick={() => setSel(n.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(n.id); } }} style={{ cursor: "pointer", outline: "none" }} opacity={dim ? 0.85 : 1}>
+                <g key={n.id} className={`${beatNodes.has(n.id) ? "hiw-lit" : ""}`} tabIndex={0} role="button" aria-pressed={on} aria-label={label} onClick={() => setSel(n.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSel(n.id); } }} style={{ cursor: "pointer", outline: "none" }} opacity={dim ? 0.85 : 1}>
                   {n.gate ? (
-                    <path d={`M${p.x + BW / 2} ${p.y - 4} L${p.x + BW} ${p.y + BH / 2} L${p.x + BW / 2} ${p.y + BH + 4} L${p.x} ${p.y + BH / 2} Z`} fill="#d4af5a" stroke={on ? "var(--text)" : "var(--brass-bright)"} strokeWidth={on ? 3 : 1.5} />
+                    <path className={`hiw-gatepath ${playing ? "is-playing" : ""}`} d={`M${p.x + BW / 2} ${p.y - 4} L${p.x + BW} ${p.y + BH / 2} L${p.x + BW / 2} ${p.y + BH + 4} L${p.x} ${p.y + BH / 2} Z`} fill="#d4af5a" stroke={on ? "var(--text)" : "var(--brass-bright)"} strokeWidth={on ? 3 : 1.5} />
                   ) : (
                     <rect x={p.x} y={p.y} width={BW} height={BH} rx="10" fill={FILL[n.kind ?? "data"]} stroke={on ? "var(--text)" : n.kind === "ai" ? "var(--brass)" : "var(--line-strong)"} strokeWidth={on ? 3 : 1.5} strokeDasharray={n.kind === "data" ? "5 3" : undefined} />
                   )}
-                  {n.lines.map((l, i) => (
-                    <text key={i} x={p.x + BW / 2} y={p.y + BH / 2 + (i - (n.lines.length - 1) / 2) * 16 + 4} textAnchor="middle" fontSize="13.5" fontWeight={i === 0 && n.gate ? 700 : 500} style={{ fill: n.gate ? "#1f1012" : n.kind === "ai" ? "#f6efe0" : "var(--text)" }}>{l}</text>
-                  ))}
+                  <text textAnchor="middle" fontSize="13.5" style={{ fill: n.gate ? "#1f1012" : n.kind === "ai" ? "#f6efe0" : "var(--text)" }}>
+                    {n.lines.map((l, i) => (
+                      <tspan key={i} x={p.x + BW / 2 + (i < n.lines.length - 1 ? 2 : 0)} y={p.y + BH / 2 + (i - (n.lines.length - 1) / 2) * 16 + 4} fontWeight={i === 0 && n.gate ? 700 : 500}>{i < n.lines.length - 1 ? `${l} ` : l}</tspan>
+                    ))}
+                  </text>
                 </g>
               );
             })}

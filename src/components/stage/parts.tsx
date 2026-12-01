@@ -110,7 +110,7 @@ function Swatch({ children, ring, dashed }: { children?: React.ReactNode; ring?:
   );
 }
 
-export function Legend() {
+export function Legend({ showArrived = false }: { showArrived?: boolean }) {
   return (
     <div className="stg-legend" aria-label="Legend">
       <ul>
@@ -122,6 +122,7 @@ export function Legend() {
         <li><Swatch ring="var(--declined)"><XIcon size={12} strokeWidth={3} aria-hidden="true" /></Swatch> Declined</li>
         <li><Swatch ring="var(--noreply)"><MailX size={12} strokeWidth={3} aria-hidden="true" /></Swatch> No reply</li>
         <li><Swatch ring="var(--brass-bright)"><Crown size={12} aria-hidden="true" /></Swatch> VIP</li>
+        {showArrived && <li><Swatch ring="var(--brass-bright)"><Check size={12} strokeWidth={3} aria-hidden="true" /></Swatch> Arrived: brass glow and a check</li>}
       </ul>
       <details className="stg-diet-key">
         <summary>Dietary icons</summary>

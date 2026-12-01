@@ -20,7 +20,7 @@
 
 .stg-arch { position: relative; z-index: 5; padding: var(--s4) 40px var(--s3); background: radial-gradient(ellipse 70% 120% at 50% 0%, var(--velvet-glow), var(--velvet) 55%, var(--velvet-deep)); border-bottom: 3px solid var(--brass); box-shadow: 0 10px 24px rgba(0,0,0,.45); color: var(--ivory); }
 .stg-arch::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 14px; background: radial-gradient(circle at 12px 0, var(--brass) 0 4.5px, transparent 5px) 0 0 / 24px 14px repeat-x; opacity: .8; pointer-events: none; }
-.stg-arch-inner { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: var(--s3); align-items: center; max-width: 980px; margin: 0 auto; }
+.stg-arch-inner { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: var(--s3); align-items: center; max-width: min(1280px, 100%); margin: 0 auto; }
 .stg-arch-side { display: grid; gap: 2px; align-content: center; }
 .stg-arch-right { text-align: right; justify-items: end; }
 .stg-arch-mid { text-align: center; min-width: 0; }
@@ -46,9 +46,9 @@
 .stg-spark { position: absolute; left: 0; top: 0; border-radius: 50%; background: radial-gradient(circle, #fff6dc, #e6c978 60%, #c9a24b); box-shadow: 0 0 8px rgba(243,220,154,.9); }
 
 /* ---- house: the room, the wings, the platform */
-.stg-house { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 0; padding: 0 28px 0; }
+.stg-house { display: grid; grid-template-columns: minmax(0, 1fr) var(--wings-w, 210px); gap: 0; padding: 0 28px 0; min-height: 440px; }
 .stg-center { min-width: 0; display: grid; }
-.stg-room { overflow: auto; max-height: min(78vh, 920px); padding: var(--s3) 0 0; overscroll-behavior: contain; touch-action: pan-x pan-y pinch-zoom; scrollbar-color: var(--brass-dim) transparent; }
+.stg-room { overflow: auto; max-height: min(78vh, 1300px); padding: var(--s3) 0 0; overscroll-behavior: contain; touch-action: pan-x pan-y pinch-zoom; scrollbar-color: var(--brass-dim) transparent; }
 .stg-canvas { position: relative; margin-inline: auto; }
 .stg-layer { position: absolute; inset: 0; }
 .stg-seat { position: absolute; padding: 0; border: 0; background: transparent; border-radius: 10px; cursor: pointer; transition: left .5s var(--ease), top .5s var(--ease); }
@@ -59,7 +59,7 @@
 .stg-footlights { position: absolute; left: 0; right: 0; top: -9px; height: 6px; background: radial-gradient(circle at 10px 3px, #fff3c9 0 2.5px, rgba(255,243,201,.0) 3px) 0 0 / 22px 6px repeat-x; filter: drop-shadow(0 0 4px rgba(255,230,150,.9)); pointer-events: none; }
 .stg-platform-text { position: relative; }
 
-.stg-wings { grid-column: 2; grid-row: 1; margin-left: 12px; padding: var(--s3); background: linear-gradient(90deg, rgba(58,10,23,.0), rgba(58,10,23,.5)), repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 10px); border-left: 2px solid var(--brass-dim); max-height: calc(min(78vh, 920px) + 64px); overflow: auto; align-self: stretch; }
+.stg-wings { grid-column: 2; grid-row: 1; margin-left: 12px; padding: var(--s3); background: linear-gradient(90deg, rgba(58,10,23,.0), rgba(58,10,23,.5)), repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 10px); border-left: 2px solid var(--brass-dim); height: 0; min-height: 100%; overflow: auto; align-self: stretch; }
 .stg-wings h3 { font-size: 1.2rem; display: flex; align-items: center; gap: 6px; color: var(--text); margin-bottom: 4px; }
 .stg-wings-sub { font-size: 0.78rem; color: var(--text-muted); margin: 0 0 var(--s3); }
 .stg-queue { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
@@ -72,16 +72,16 @@
 .stg-wing-body span { font-size: .75rem; color: var(--card-muted); }
 .stg-empty { color: var(--text-muted); margin: 0; font-size: .9rem; }
 @media (max-width: 900px) {
-  .stg-house { grid-template-columns: minmax(0, 1fr); padding: 0 14px; }
+  .stg-house { grid-template-columns: minmax(0, 1fr); padding: 0 14px; min-height: 0; }
   .stg-platform { margin: 0 -14px; padding-inline: 24px; }
-  .stg-wings { grid-column: 1; grid-row: 2; margin: 0 -14px; border-left: 0; border-top: 2px solid var(--brass-dim); max-height: none; padding-inline: 24px; }
+  .stg-wings { grid-column: 1; grid-row: 2; margin: 0 -14px; border-left: 0; border-top: 2px solid var(--brass-dim); height: auto; min-height: 0; max-height: none; padding-inline: 24px; }
   .stg-queue { display: flex; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
   .stg-queue > li { flex: 0 0 210px; scroll-snap-align: start; }
 }
 
 /* ---- popover */
 .stg-pop { position: absolute; z-index: 6; width: 300px; max-width: calc(100% - 12px); padding: 12px; border-radius: var(--r-md); background: var(--card); color: var(--card-text); border: 1px solid var(--brass); box-shadow: 0 14px 34px rgba(0,0,0,.5); font-size: .85rem; animation: stg-pop .16s var(--ease); }
-@keyframes stg-pop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes stg-pop { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
 .stg-pop-head { display: flex; align-items: center; gap: 10px; }
 .stg-pop-badge { width: 38px; height: 38px; border-radius: 50%; border: 3.5px solid; display: grid; place-items: center; font-weight: 700; font-size: .8rem; flex: none; }
 .stg-pop-who { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
@@ -132,3 +132,29 @@
 .stg-table thead th { position: sticky; top: 0; background: var(--bg-raised); z-index: 1; font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .stg-table tbody th { font-family: var(--font-mono); font-weight: 500; }
 .stg-title, .stg-count { font-variant-numeric: lining-nums; }
+
+/* ---- event night: who has arrived. A warm brass glow ring and a small check on every arrived chair. */
+.stg-night { position: relative; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s4); padding: 8px 40px; background: linear-gradient(90deg, rgba(58,10,23,.0), rgba(201,162,75,.14), rgba(58,10,23,.0)), var(--bg-sunken); border-bottom: 1px solid var(--brass-dim); color: var(--text); font-size: .9rem; }
+.stg-night-label { display: inline-flex; align-items: center; gap: 6px; font-size: .68rem; letter-spacing: .18em; text-transform: uppercase; color: var(--brass-bright); font-weight: 700; }
+.stg-night-count { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.stg-night-bar { flex: 1 1 120px; max-width: 320px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 16%, transparent); overflow: hidden; }
+.stg-night-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--brass), var(--brass-bright)); box-shadow: 0 0 8px rgba(230,201,120,.8); transition: width .6s var(--ease); }
+.stg-night-link { margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+@media (max-width: 640px) { .stg-night { padding-inline: 18px; } .stg-night-link { margin-left: 0; } }
+.stg-here-ring { filter: drop-shadow(0 0 5px rgba(230,201,120,.95)) drop-shadow(0 0 10px rgba(230,201,120,.55)); }
+.stg-here-mark { filter: drop-shadow(0 0 3px rgba(230,201,120,.9)); }
+.stg-pop-here { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--on-card-attending); }
+@media (prefers-reduced-motion: no-preference) {
+  .stg-here-ring { transform-box: fill-box; transform-origin: center; animation: stg-here-in .7s var(--ease) both; }
+  .stg-here-mark { animation: stg-here-in .7s var(--ease) .1s both; transform-box: fill-box; transform-origin: center; }
+  @keyframes stg-here-in { 0% { opacity: 0; transform: scale(.7); } 60% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: scale(1); } }
+  .stg-night-bar > span { transition: width .6s var(--ease); }
+}
+@media (prefers-reduced-motion: reduce) { .stg-night-bar > span { transition: none; } }
+
+/* motion (Agent J): tray chips settle in one after another; the popover rises and scales in */
+.stg-tlist > li { animation: cc-rise 420ms var(--ease) backwards; }
+.stg-tlist > li:nth-child(2) { animation-delay: 50ms; } .stg-tlist > li:nth-child(3) { animation-delay: 100ms; } .stg-tlist > li:nth-child(4) { animation-delay: 150ms; } .stg-tlist > li:nth-child(n+5) { animation-delay: 200ms; }
+.stg-tchip { transition: transform 200ms var(--ease), border-color 200ms linear, background-color 200ms linear; }
+.stg-tchip:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .stg-tlist > li { animation: none; } .stg-tchip:hover { transform: none; } }

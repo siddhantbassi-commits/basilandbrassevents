@@ -11,6 +11,7 @@ import { inflateRawSync } from "node:zlib";
 import type { EventSettings, Issue, Roster, RosterGuest, ValidationResult } from "../types";
 import { isValidEmail, normaliseEmail } from "../addresses";
 import { cleanInline, startsLikeFormula } from "./util";
+import { DATE_COLUMNS, DURATION_COLUMN, OPTIONAL_EVENT_COLUMNS, TEXT_COLUMNS, readEventDetails, type RawDetailsRow } from "./event-details";
 
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;
 export const MAX_GUESTS = 2000;
@@ -171,7 +172,20 @@ function readHeader(ws: ExcelJS.Worksheet, required: readonly string[]): Header 
   return { cols, shown, extras, dupes };
 }
 
-interface SheetRow { n: number; get: (col: number | undefined) => string; hasAny: boolean }
+interface SheetRow { n: number; get: (col: number | undefined) => string; raw: (col: number | undefined) => unknown; hasAny: boolean }
+
+/** A cell as the program sees it: a Date, a number or text (formula results and rich text unwrapped). */
+function rawValue(v: unknown, depth = 0): unknown {
+  if (v === null || v === undefined) return null;
+  if (v instanceof Date || typeof v === "number" || typeof v === "string") return v;
+  if (typeof v === "object" && depth < 4) {
+    const o = v as Record<string, unknown>;
+    if ("formula" in o || "sharedFormula" in o) return rawValue(o.result, depth + 1);
+    if (Array.isArray(o.richText)) return cellText(v);
+    if ("text" in o) return rawValue(o.text, depth + 1);
+  }
+  return null;
+}
 
 /** Rows below the header that contain anything at all. Blank rows (including trailing ones) are skipped. */
 function readRows(ws: ExcelJS.Worksheet, limit: number): { rows: SheetRow[]; overflow: boolean } {
@@ -181,12 +195,16 @@ function readRows(ws: ExcelJS.Worksheet, limit: number): { rows: SheetRow[]; ove
     if (n < 2) return;
     if (rows.length >= limit) { overflow = true; return; }
     const cells = new Map<number, string>();
+    const raws = new Map<number, unknown>();
     row.eachCell({ includeEmpty: false }, (cell, col) => {
       const t = tidy(cellText(cell.value));
-      if (t !== "") cells.set(col, t);
+      if (t !== "") {
+        cells.set(col, t);
+        raws.set(col, rawValue(cell.value));
+      }
     });
     if (cells.size === 0) return;
-    rows.push({ n, get: (col) => (col === undefined ? "" : cells.get(col) ?? ""), hasAny: true });
+    rows.push({ n, get: (col) => (col === undefined ? "" : cells.get(col) ?? ""), raw: (col) => (col === undefined ? null : raws.get(col) ?? null), hasAny: true });
   });
   return { rows, overflow };
 }
@@ -303,7 +321,7 @@ async function parse(input: Uint8Array): Promise<ValidationResult> {
 function readEvent(
   ws: ExcelJS.Worksheet, errors: Issue[], warnings: Issue[],
 ): { event: EventSettings | null; eventId?: string; hostEmail?: string } {
-  const header = readHeader(ws, EVENT_COLUMNS);
+  const header = readHeader(ws, [...EVENT_COLUMNS, ...OPTIONAL_EVENT_COLUMNS]);
   for (const c of EVENT_COLUMNS) {
     if (!header.cols.has(normHeader(c))) {
       errors.push(err("MISSING_COLUMN", `The Event sheet is missing the required column "${c}". ${header.shown.length > 0 ? `The columns I found are: ${list(header.shown)}.` : "Row 1 has no column headings."}`, { sheet: "Event", row: 1, column: c }));
@@ -373,9 +391,25 @@ function readEvent(
     warnings.push(warn("GAP_NOT_BEFORE_WINDOW", `reminder_gap_minutes (${gap}) is not shorter than rsvp_window_minutes (${windowMin}), so no reminder can be sent before the window closes.`, loc("reminder_gap_minutes")));
   }
 
+  // Optional when and where: never an error, a bad value is a warning and that field is ignored.
+  const raw: RawDetailsRow = {
+    dates: DATE_COLUMNS.flatMap((c) => {
+      const col = header.cols.get(normHeader(c));
+      return col === undefined ? [] : [{ column: c, col }];
+    }).sort((a, b) => a.col - b.col).map((c) => ({ column: c.column, value: row.raw(c.col) })),
+  };
+  const durCol = header.cols.get(normHeader(DURATION_COLUMN));
+  if (durCol !== undefined) raw.duration = { column: DURATION_COLUMN, value: row.raw(durCol) };
+  for (const c of TEXT_COLUMNS) {
+    const col = header.cols.get(normHeader(c));
+    if (col !== undefined) raw[c] = row.raw(col);
+  }
+  const found = readEventDetails(raw, loc);
+  warnings.push(...found.warnings);
+
   out = { event: null, eventId, hostEmail: hostForNotice };
   if (eventId && eventName && host && capacity !== undefined && gap !== undefined && windowMin !== undefined) {
-    out.event = { eventId, eventName, venueCapacity: capacity, hostEmail: host, reminderGapMinutes: gap, rsvpWindowMinutes: windowMin };
+    out.event = { eventId, eventName, venueCapacity: capacity, hostEmail: host, reminderGapMinutes: gap, rsvpWindowMinutes: windowMin, ...(found.details ? { details: found.details } : {}) };
   }
   return out;
 }

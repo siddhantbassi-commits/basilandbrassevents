@@ -1,23 +1,30 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Ban, Check, ChevronRight, Copy, Crown, FlaskConical, Lock, Mail, Radio, Timer, TriangleAlert } from "lucide-react";
+import { AlertTriangle, Ban, CalendarDays, Check, MapPin, Shirt, ChevronRight, Copy, Crown, FlaskConical, Lock, Mail, Radio, Timer, TriangleAlert } from "lucide-react";
+import { m } from "motion/react";
 import type { RunPhase, RunView } from "@/lib/types";
+import CountUp from "@/components/motion/CountUp";
+import Spark from "@/components/motion/Spark";
+import { useReducedMotionPref } from "@/components/motion/hooks";
 import { useRunView } from "@/lib/client/useRunView";
 import { formatIst } from "@/lib/engine/client";
 import Stage from "@/components/stage/Stage";
 import { useVirtualNow } from "@/components/stage/useVirtualNow";
 import { formatCountdown } from "@/components/stage/time";
 import GuestsTable from "@/components/console/GuestsTable";
+import CheckIn from "@/components/console/CheckIn";
 import MailRoom from "@/components/console/MailRoom";
 import RunOfShow from "@/components/console/RunOfShow";
 import CatererBrief from "@/components/console/CatererBrief";
 import WhatIf from "@/components/console/WhatIf";
 import HostControls from "@/components/console/HostControls";
+import Glance from "./Glance";
 import styles from "./event.module.css";
 
 const TABS = [
   { id: "stage", label: "Stage" },
+  { id: "check-in", label: "Check-in" },
   { id: "guests", label: "Guests" },
   { id: "mail", label: "Mail room" },
   { id: "run-of-show", label: "Run of show" },
@@ -82,10 +89,11 @@ function FinalBanner({ view }: { view: RunView }) {
   const email = fin?.finalEmail;
   return (
     <section className={styles.final} aria-labelledby="final-h" data-testid="final-banner">
+      <span className={styles.finale} aria-hidden="true"><Spark burst={1} count={18} radius={90} seed={11} /></span>
       <div className={styles.finalHead}>
         <div>
           <p className="cc-eyebrow">The curtain call</p>
-          <h2 id="final-h">Final headcount: <span className={styles.finalNum}>{view.outcome.totalHeadcount}</span> <span className={styles.finalOf}>of {view.run.capacity} seats</span></h2>
+          <h2 id="final-h">Final headcount: <span className={styles.finalNum}><CountUp value={view.outcome.totalHeadcount} duration={1300} /></span> <span className={styles.finalOf}>of {view.run.capacity} seats</span></h2>
           <p className={styles.muted}>Window closed {formatIst(view.run.closedAt ?? view.run.closesAt)}. This is the one email the host received, exactly as sent. It never goes to the caterer: that is yours to send.</p>
         </div>
         {email && (
@@ -176,6 +184,13 @@ function Header({ view }: { view: RunView }) {
           </span>
         )}
       </div>
+      {run.details && (run.details.startMs || run.details.venueName || run.details.venueAddress || run.details.dressCode) ? (
+        <ul className={styles.when} aria-label="When and where">
+          {run.details.startMs ? <li><CalendarDays size={15} aria-hidden="true" /> {run.details.dateOnly ? new Date(run.details.startMs).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long", year: "numeric" }) : formatIst(run.details.startMs)}</li> : null}
+          {run.details.venueName || run.details.venueAddress ? <li><MapPin size={15} aria-hidden="true" /> {[run.details.venueName, run.details.venueAddress].filter(Boolean).join(", ")}</li> : null}
+          {run.details.dressCode ? <li><Shirt size={15} aria-hidden="true" /> {run.details.dressCode}</li> : null}
+        </ul>
+      ) : null}
     </header>
   );
 }
@@ -187,12 +202,13 @@ export default function EventClient({ runId, initial }: { runId: string; initial
   const [visited, setVisited] = useState<Set<TabId>>(new Set(["stage"]));
   const [controlsOpen, setControlsOpen] = useState(false);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const reduced = useReducedMotionPref();
 
   const select = useCallback((id: TabId, focus = false) => {
     setTab(id);
     setVisited((v) => (v.has(id) ? v : new Set(v).add(id)));
     try {
-      history.replaceState(null, "", `#${id}`);
+      history.replaceState(history.state, "", `#${id}`);
     } catch {
       /* ignore */
     }
@@ -205,6 +221,8 @@ export default function EventClient({ runId, initial }: { runId: string; initial
       if (t) {
         setTab(t.id);
         setVisited((v) => (v.has(t.id) ? v : new Set(v).add(t.id)));
+        // A door person opening #check-in on a phone should land on the check-in list, not on the long final-headcount banner above it.
+        if (t.id === "check-in") requestAnimationFrame(() => document.getElementById("tab-check-in")?.parentElement?.scrollIntoView({ block: "start" }));
       }
     };
     read();
@@ -241,31 +259,33 @@ export default function EventClient({ runId, initial }: { runId: string; initial
         <p className={styles.notice} data-tone="warn" role="status"><Ban size={16} aria-hidden="true" /> This run was cancelled. No more emails will go to guests.</p>
       )}
       {closed && <FinalBanner view={view} />}
-      <Escalations view={view} />
-      {warnings.length > 0 && (
-        <details className={styles.warnings}>
-          <summary><AlertTriangle size={16} aria-hidden="true" /> {warnings.length} {warnings.length === 1 ? "warning" : "warnings"} from the roster</summary>
-          <ul>
-            {warnings.map((w, i) => (
-              <li key={`${w.code}-${i}`}>{w.row ? <span className={styles.where}>{w.sheet ?? "Row"} row {w.row}{w.column ? `, ${w.column}` : ""}</span> : null}{w.message}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      <aside className={styles.side} aria-labelledby="controls-h">
-          <div className={styles.sideHead}>
-            <h2 id="controls-h">Host controls</h2>
-            <p className={styles.sideHint}>Close the window now, cancel the run, or count a silent VIP in by hand.</p>
-            <button type="button" className="cc-btn cc-btn--sm" aria-expanded={controlsOpen} aria-controls="controls-body" onClick={() => setControlsOpen((o) => !o)}>
-              {controlsOpen ? "Hide controls" : "Show controls"}
-            </button>
-          </div>
-          <div id="controls-body" className={styles.sideBody} hidden={!controlsOpen}>
-            <HostControls {...panelProps} />
-          </div>
-      </aside>
       <div className={styles.layout}>
+        <div className={styles.rail}>
+          <Escalations view={view} />
+          {warnings.length > 0 && (
+            <details className={styles.warnings}>
+              <summary><AlertTriangle size={16} aria-hidden="true" /> {warnings.length} {warnings.length === 1 ? "warning" : "warnings"} from the roster</summary>
+              <ul>
+                {warnings.map((w, i) => (
+                  <li key={`${w.code}-${i}`}>{w.row ? <span className={styles.where}>{w.sheet ?? "Row"} row {w.row}{w.column ? `, ${w.column}` : ""}</span> : null}{w.message}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <Glance view={view} />
+          <aside className={styles.side} aria-labelledby="controls-h">
+            <div className={styles.sideHead}>
+              <h2 id="controls-h">Host controls</h2>
+              <p className={styles.sideHint}>Close the window now, cancel the run, or count a silent VIP in by hand.</p>
+              <button type="button" className="cc-btn cc-btn--sm" aria-expanded={controlsOpen} aria-controls="controls-body" onClick={() => setControlsOpen((o) => !o)}>
+                {controlsOpen ? "Hide controls" : "Show controls"}
+              </button>
+            </div>
+            <div id="controls-body" className={styles.sideBody} hidden={!controlsOpen}>
+              <HostControls {...panelProps} />
+            </div>
+          </aside>
+        </div>
         <div className={styles.main}>
           <div className={styles.tabs} role="tablist" aria-label="Event views">
             {TABS.map((t, i) => (
@@ -283,7 +303,8 @@ export default function EventClient({ runId, initial }: { runId: string; initial
                 onClick={() => select(t.id)}
                 onKeyDown={(e) => onTabKey(e, i)}
               >
-                {t.label}
+                {tab === t.id ? <m.span layoutId="event-tab-ind" className={styles.tabInd} aria-hidden="true" transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40, mass: 0.8 }} /> : null}
+                <span className={styles.tabText}>{t.label}</span>
               </button>
             ))}
           </div>
@@ -292,6 +313,7 @@ export default function EventClient({ runId, initial }: { runId: string; initial
               {visited.has(t.id) && (
                 <>
                   {t.id === "stage" && <Stage view={view} onChanged={refresh} />}
+                  {t.id === "check-in" && <CheckIn {...panelProps} />}
                   {t.id === "guests" && <GuestsTable {...panelProps} />}
                   {t.id === "mail" && <MailRoom {...panelProps} />}
                   {t.id === "run-of-show" && <RunOfShow {...panelProps} />}

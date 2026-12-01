@@ -14,14 +14,14 @@ export default function SheetsDiagram() {
         <g>
           <rect x="6" y="6" width="420" height="30" rx="8" fill="var(--velvet)" />
           <text x="20" y="27" fontSize="15" fontWeight="700" style={{ fill: "#f6efe0" }}>Sheet 1: Guests (one row per guest)</text>
-          {guestCols.map((c, i) => <g key={c}><rect x={6 + i * 105} y="40" width="105" height="30" fill="var(--bg-sunken)" stroke="var(--line-strong)" /><text x={14 + i * 105} y="60" fontSize="12" fontWeight="700" className="cx-mono">{c}</text></g>)}
+          {guestCols.map((c, i) => <g key={c}><rect x={6 + i * 105} y="40" width="105" height="30" fill="var(--bg-sunken)" stroke="var(--line-strong)" /><text x={14 + i * 105} y="60" fontWeight="700" className="cx-mono" style={{ fontSize: 12 }}>{c}</text></g>)}
           {gs.map((r, ri) => r.map((v, i) => <g key={`${ri}-${i}`}><rect x={6 + i * 105} y={70 + ri * 28} width="105" height="28" fill="var(--bg-raised)" stroke="var(--line)" /><text x={14 + i * 105} y={89 + ri * 28} fontSize="12" className="muted">{v}</text></g>))}
           <text x="8" y="176" fontSize="12.5" className="muted">vip: Yes / No / Y / N / TRUE / FALSE / 1 / 0, or blank for No.</text>
         </g>
         <g>
           <rect x="450" y="6" width="444" height="30" rx="8" fill="var(--velvet)" />
           <text x="464" y="27" fontSize="15" fontWeight="700" style={{ fill: "#f6efe0" }}>Sheet 2: Event (exactly one data row)</text>
-          {eventCols.map((c, i) => <g key={c}><rect x={450 + (i % 3) * 148} y={40 + Math.floor(i / 3) * 58} width="148" height="28" fill="var(--bg-sunken)" stroke="var(--line-strong)" /><text x={456 + (i % 3) * 148} y={59 + Math.floor(i / 3) * 58} fontSize="11" fontWeight="700" className="cx-mono">{c}</text><rect x={450 + (i % 3) * 148} y={68 + Math.floor(i / 3) * 58} width="148" height="28" fill="var(--bg-raised)" stroke="var(--line)" /><text x={456 + (i % 3) * 148} y={87 + Math.floor(i / 3) * 58} fontSize="12" className="muted">{ev[i]}</text></g>)}
+          {eventCols.map((c, i) => <g key={c}><rect x={450 + (i % 3) * 148} y={40 + Math.floor(i / 3) * 58} width="148" height="28" fill="var(--bg-sunken)" stroke="var(--line-strong)" /><text x={456 + (i % 3) * 148} y={59 + Math.floor(i / 3) * 58} fontWeight="700" className="cx-mono" style={{ fontSize: 10.5 }}>{c}</text><rect x={450 + (i % 3) * 148} y={68 + Math.floor(i / 3) * 58} width="148" height="28" fill="var(--bg-raised)" stroke="var(--line)" /><text x={456 + (i % 3) * 148} y={87 + Math.floor(i / 3) * 58} fontSize="12" className="muted">{ev[i]}</text></g>)}
           <text x="452" y="176" fontSize="12.5" className="muted">Capacity, gap and window are whole numbers; the window and gap are in minutes.</text>
         </g>
         <g>

@@ -3,6 +3,7 @@ import "./console.css";
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, MinusCircle, RefreshCw, XCircle } from "lucide-react";
 import { Spinner } from "./ui";
+import { TrustSealDiagram } from "@/components/diagrams";
 
 interface Health { ok?: boolean; degraded?: boolean; db?: boolean; ai?: boolean; mail?: { mode?: string; smtp?: boolean; imap?: boolean }; commit?: string | null; time?: string; problems?: string[] }
 interface Probe { id: string; title: string; expect: string; got: string; pass: boolean | null }
@@ -62,6 +63,7 @@ export default function TrustChecks() {
 
   return (
     <div>
+      <div style={{ marginBottom: "var(--s4)" }}><TrustSealDiagram probes={probes ? probes.map((p) => ({ id: p.id, title: p.title, pass: p.pass })) : null} /></div>
       <div className="cx-row cx-row--between" style={{ marginBottom: "var(--s3)" }}>
         <p className="cx-muted cx-small" style={{ margin: 0 }} role="status" aria-live="polite">{busy ? "Checking live..." : at ? `These results were fetched from this very server at ${at}, just now.` : ""}</p>
         <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => void run()} disabled={busy}><RefreshCw size={16} aria-hidden="true" className={busy ? "cx-spin" : undefined} /> Run the checks again</button>
@@ -74,7 +76,7 @@ export default function TrustChecks() {
           {health?.problems?.length ? <p role="alert" className="cx-small">{health.problems.join(" ")}</p> : null}
           <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {rows.map((r) => (
-              <li key={r.label} style={{ display: "flex", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+              <li key={r.label} className="cc-swap" style={{ display: "flex", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
                 <Icon s={r.state} /><span><strong>{r.label}.</strong> <span className="cx-muted">{r.text}</span></span>
               </li>
             ))}
@@ -86,7 +88,7 @@ export default function TrustChecks() {
           {!probes ? <Spinner label="Probing" /> : (
             <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
               {probes.map((p) => (
-                <li key={p.id} style={{ display: "flex", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+                <li key={p.id} className="cc-swap" style={{ display: "flex", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
                   <Icon s={p.pass} />
                   <span><strong>{p.title}.</strong><br /><span className="cx-muted cx-small">Expected {p.expect}. Got <span className="cx-mono">{p.got}</span>. {p.pass ? "Passed." : "Did not behave as expected."}</span></span>
                 </li>

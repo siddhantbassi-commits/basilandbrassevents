@@ -28,7 +28,7 @@ async function audit(page: Page, url: string): Promise<string[]> {
       target: e.getAttribute("target"),
       type: (e as HTMLInputElement).type || "",
       // a control that is already in the state it would set (selected tab, current page link) has nothing left to do
-      already: e.getAttribute("aria-pressed") === "true" || e.getAttribute("aria-selected") === "true" || e.getAttribute("aria-current") !== null || (e instanceof HTMLAnchorElement && e.pathname === location.pathname && !e.hash && !e.search),
+      already: (e instanceof HTMLInputElement && e.type === "radio" && e.checked) || e.getAttribute("aria-pressed") === "true" || e.getAttribute("aria-selected") === "true" || e.getAttribute("aria-current") !== null || (e instanceof HTMLAnchorElement && e.pathname === location.pathname && !e.hash && !e.search),
     })).catch(() => null);
     if (!info) continue;
     if (SKIP_LABEL.test(info.label) && !info.href) { /* unlabeled controls are an accessibility finding below */ }
@@ -85,5 +85,56 @@ test.describe("control audit", () => {
     await request.post(`/api/events/${runId}/replies`, { data: { guest_id: "G002", body: "Maybe, let me check" } });
     const dead = await audit(page, `/events/${runId}`);
     expect(dead, dead.join("\n")).toEqual([]);
+  });
+  test("every control on a closed event's check-in tab and Stage does something", async ({ page, request }) => {
+    const bytes = await buildRosterXlsx({
+      guests: makeGuests(6, { vipEvery: 3 }).map((g, i) => ({ ...g, email: `door${i}@example.com` })),
+      event: { event_id: `EV-D${Date.now().toString(36).slice(-4).toUpperCase()}`, event_name: "Door Audit Evening", venue_capacity: 10, host_email: "host@example.com", reminder_gap_minutes: 30, rsvp_window_minutes: 120 },
+    });
+    const res = await request.post("/api/events?mail_mode=sandbox", { data: Buffer.from(bytes), headers: { "content-type": "application/octet-stream" } });
+    expect(res.status()).toBe(201);
+    const { runId } = await res.json();
+    await request.post(`/api/events/${runId}/replies`, { data: { guest_id: "G001", body: "Yes, bringing my wife. She is vegan." } });
+    await request.post(`/api/events/${runId}/replies`, { data: { guest_id: "G002", body: "Yes, just me." } });
+    expect((await request.post(`/api/events/${runId}/close`)).ok()).toBeTruthy();
+    await request.post(`/api/events/${runId}/checkin`, { data: { guest_id: "G001", arrived: 1 } });
+    for (const hash of ["#check-in", "#stage"]) {
+      const dead = await audit(page, `/events/${runId}${hash}`);
+      expect(dead, dead.join("\n")).toEqual([]);
+    }
+  });
+  test("every control on a guest's RSVP page does something (empty form, then answered)", async ({ page, request }) => {
+    const bytes = await buildRosterXlsx({
+      guests: makeGuests(4, { vipEvery: 2 }).map((g, i) => ({ ...g, email: `rsvpaudit${i}@example.com` })),
+      event: { event_id: `EV-Q${Date.now().toString(36).slice(-4).toUpperCase()}`, event_name: "RSVP Audit Evening", venue_capacity: 10, host_email: "host@example.com", reminder_gap_minutes: 30, rsvp_window_minutes: 120 },
+    });
+    const res = await request.post("/api/events?mail_mode=sandbox", { data: Buffer.from(bytes), headers: { "content-type": "application/octet-stream" } });
+    expect(res.status()).toBe(201);
+    const { runId } = await res.json();
+    const msgs = (await (await request.get(`/api/events/${runId}/messages?direction=OUT`)).json()) as { messages: { kind: string; guestId: string; body: string }[] };
+    const link = (g: string) => new URL(msgs.messages.find((m) => m.kind === "INITIAL" && m.guestId === g)!.body.match(/https?:\/\/\S+\/rsvp\/\S+/)![0]).pathname;
+    // untouched form: the radios, the stop box and a submit that explains what is missing
+    let dead = await audit(page, link("G001"));
+    expect(dead, dead.join("\n")).toEqual([]);
+    // an answered form (yes, with a party and a need), so the stepper, the dietary boxes and the count pickers are audited too
+    const ok = await request.post(`/api${link("G002")}`, { data: { coming: "yes", extraSeats: 2, dietary: ["vegan", "halal"], other: "no onions" } });
+    expect(ok.status()).toBe(200);
+    dead = await audit(page, link("G002"));
+    expect(dead, dead.join("\n")).toEqual([]);
+  });
+  test("every control on the client view and the needs-you inbox (with items) does something", async ({ page, request }) => {
+    const bytes = await buildRosterXlsx({
+      guests: makeGuests(6, { vipEvery: 3 }).map((g, i) => ({ ...g, email: `view${i}@example.com` })),
+      event: { event_id: `EV-V${Date.now().toString(36).slice(-4).toUpperCase()}`, event_name: "Client View Audit", venue_capacity: 10, host_email: "host@example.com", reminder_gap_minutes: 30, rsvp_window_minutes: 30 },
+    });
+    const res = await request.post("/api/events?mail_mode=sandbox", { data: Buffer.from(bytes), headers: { "content-type": "application/octet-stream" } });
+    expect(res.status()).toBe(201);
+    const { runId } = await res.json();
+    await request.post(`/api/events/${runId}/replies`, { data: { guest_id: "G001", body: "Yes, bringing my wife." } });
+    const share = (await (await request.post(`/api/events/${runId}/share`)).json()) as { url: string };
+    const dead = await audit(page, new URL(share.url).pathname);
+    expect(dead, dead.join("\n")).toEqual([]);
+    const dead2 = await audit(page, "/needs-you");
+    expect(dead2, dead2.join("\n")).toEqual([]);
   });
 });

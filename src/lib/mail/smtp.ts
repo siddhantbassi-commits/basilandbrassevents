@@ -42,6 +42,9 @@ export function createSmtpTransport(env: AppEnv, mailer?: Mailer): MailTransport
           subject: mail.subject,
           text: mail.text,
           ...(mail.html ? { html: mail.html } : {}),
+          ...(mail.attachments && mail.attachments.length > 0
+            ? { attachments: mail.attachments.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType, contentDisposition: "attachment" as const })) }
+            : {}),
           messageId: mail.messageId,
           headers: mail.listUnsubscribe ? { "List-Unsubscribe": mail.listUnsubscribe } : {},
         });

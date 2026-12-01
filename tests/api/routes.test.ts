@@ -323,7 +323,12 @@ describe("GET /api/events/[id]/messages", () => {
     const res = await messagesRoute.GET(get(`/api/events/${RUN_ID}/messages?direction=out&guest_id=G001`), ctx(RUN_ID));
     expect(res.status).toBe(200);
     expect(await bodyOf(res)).toMatchObject({ ok: true, count: 2, runId: RUN_ID });
-    expect(svc.getMessages).toHaveBeenCalledWith(RUN_ID, { direction: "OUT", guestId: "G001" });
+    expect(svc.getMessages).toHaveBeenCalledWith(RUN_ID, { direction: "OUT", guestId: "G001", html: false });
+  });
+  it("adds the styled html only when asked (?html=1)", async () => {
+    svc.getMessages.mockResolvedValue([message()]);
+    await messagesRoute.GET(get(`/api/events/${RUN_ID}/messages?html=1`), ctx(RUN_ID));
+    expect(svc.getMessages).toHaveBeenLastCalledWith(RUN_ID, { direction: undefined, guestId: undefined, html: true });
   });
   it("bad direction is 400; unknown run is 404", async () => {
     expect((await messagesRoute.GET(get(`/x?direction=sideways`), ctx(RUN_ID))).status).toBe(400);

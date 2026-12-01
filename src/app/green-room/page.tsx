@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "@/components/console/console.css";
 import RosterUpload from "@/components/console/RosterUpload";
 import SheetsDiagram from "@/components/console/SheetsDiagram";
+import PageHead from "@/components/console/PageHead";
+import { Reveal, Stagger } from "@/components/motion/Reveal";
 
 export const metadata: Metadata = { title: { absolute: "Green Room | Basil & Brass Events" }, description: "Upload a guest roster. It is checked first and nothing is sent until you say so." };
 
@@ -18,21 +20,43 @@ const RULES: [string, string][] = [
   ["A bad file stops everything.", "If the roster has a problem you are told exactly where, and nothing goes to any guest."],
 ];
 
+const DETAIL_COLUMNS: [string, string][] = [
+  ["event_date_time", "When it happens, in India time. An Excel date, 2026-12-12 19:30, 2026-12-12T19:30, or text like 12 Dec 2026 7:30 pm. A date with no time becomes an all-day entry. event_date, date_time and starts_at also work."],
+  ["duration_minutes", "How long it lasts, 15 to 1440. Left blank, 180 (three hours) is used."],
+  ["venue_name", "Up to 120 characters."],
+  ["venue_address", "Up to 240 characters."],
+  ["dress_code", "Up to 80 characters."],
+  ["notes", "One line for guests, up to 500 characters."],
+];
+
 export default function GreenRoomPage() {
   return (
     <div className="cx-page">
-      <p className="cx-eyebrow">Backstage</p>
-      <h1>The Green Room</h1>
-      <p className="cx-lede">Where an event begins. Bring your guest list, we check it in front of you, and only when you say so do the invitations go out.</p>
-      <RosterUpload />
+      <PageHead eyebrow="Backstage" title="The Green Room">Where an event begins. Bring your guest list, we check it in front of you, and only when you say so do the invitations go out.</PageHead>
+      <Reveal delay={120}><RosterUpload /></Reveal>
 
       <hr className="cx-rule" />
-      <h2>What the file must contain</h2>
-      <p className="cx-lede">One Excel workbook (.xlsx) with two sheets. If you would rather not start from a blank page, download the template above.</p>
-      <div className="cx-panel cx-scroll-x"><SheetsDiagram /></div>
+      <div className="cx-twocol">
+      <Reveal>
+        <h2 style={{ marginTop: 0 }}>What the file must contain</h2>
+        <p className="cx-lede">One Excel workbook (.xlsx) with two sheets. If you would rather not start from a blank page, download the template above.</p>
+        <div className="cx-panel cx-scroll-x"><SheetsDiagram /></div>
+      </Reveal>
 
-      <h2>The rules, in plain words</h2>
-      <div className="cx-grid cx-grid--2">
+      <Reveal>
+        <h2 style={{ marginTop: 0 }}>Optional: when and where</h2>
+        <p className="cx-lede">Add any of these columns to the Event sheet and the details appear in the guest emails, on each guest&apos;s RSVP page, in a calendar invite (attached to the confirmation email) and on the caterer brief. Leave them out and nothing changes. A value that cannot be read is skipped with a warning, never a refusal.</p>
+        <div className="cx-panel" data-testid="detail-columns">
+          <ul style={{ margin: 0, paddingLeft: 20 }}>
+            {DETAIL_COLUMNS.map(([c, t]) => <li key={c} style={{ marginBottom: 6 }}><code className="cx-mono">{c}</code>: {t}</li>)}
+          </ul>
+          <p style={{ margin: "var(--s3) 0 0" }}><a href="/BasilBrass_Input_Template_with_details.xlsx" download>Download the template with event details filled in</a></p>
+        </div>
+      </Reveal>
+      </div>
+
+      <Reveal><h2>The rules, in plain words</h2></Reveal>
+      <Stagger className="cx-grid cx-grid--3w">
         {RULES.map(([h, t], i) => (
           <div className="cx-panel cx-panel--tight" key={h}>
             <p className="cx-eyebrow" style={{ marginBottom: 4 }}>Rule {i + 1}</p>
@@ -40,7 +64,7 @@ export default function GreenRoomPage() {
             <p className="cx-muted" style={{ margin: 0 }}>{t}</p>
           </div>
         ))}
-      </div>
+      </Stagger>
     </div>
   );
 }

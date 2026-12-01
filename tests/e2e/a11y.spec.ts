@@ -52,4 +52,27 @@ test.describe("accessibility (axe)", () => {
       await scan(page, `event tab ${name}`);
     }
   });
+
+  for (const theme of ["dark", "light"] as const) {
+    test(`the needs-you inbox (with items) and the client view (${theme} lights) have no serious accessibility violations`, async ({ page, request }) => {
+      const bytes = await buildRosterXlsx({
+        guests: makeGuests(8, { vipEvery: 3 }).map((g, i) => ({ ...g, email: `a11yv${i}@example.com` })),
+        event: { event_id: `EV-Y${Date.now().toString(36).slice(-4).toUpperCase()}`, event_name: "Client View Evening", venue_capacity: 6, host_email: "host@example.com", reminder_gap_minutes: 30, rsvp_window_minutes: 30 },
+      });
+      const res = await request.post("/api/events?mail_mode=sandbox", { data: Buffer.from(bytes), headers: { "content-type": "application/octet-stream" } });
+      const { runId } = await res.json();
+      await request.post(`/api/events/${runId}/replies`, { data: { guest_id: "G002", body: "Yes, bringing two friends. One is vegan." } });
+      await request.post(`/api/events/${runId}/replies`, { data: { guest_id: "G003", body: "Yes, just me." } });
+      const share = (await (await request.post(`/api/events/${runId}/share`)).json()) as { url: string };
+      await page.addInitScript((t) => { try { localStorage.setItem("cc-theme", t); } catch { /* ignore */ } }, theme);
+      await page.goto("/needs-you", { waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: /need you/i }).first().waitFor();
+      await scan(page, `needs-you with items ${theme}`);
+      await page.goto(new URL(share.url).pathname, { waitUntil: "domcontentloaded" });
+      await page.getByTestId("sv-headcount").waitFor();
+      await scan(page, `client view ${theme}`);
+      await page.getByText(/guest list/i).click();
+      await scan(page, `client view list ${theme}`);
+    });
+  }
 });

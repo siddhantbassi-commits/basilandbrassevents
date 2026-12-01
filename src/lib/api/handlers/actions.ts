@@ -196,3 +196,60 @@ export async function overrideGuest(req: Request, id: string): Promise<Response>
   if (!res.ok) return errorResponse(failureStatus(res.message), res.message ?? "That override could not be applied.");
   return jsonResponse({ ok: true, runId, guestId: guestId.trim(), seats, reason, message: res.message ?? "The host override was recorded." });
 }
+
+// ---------------------------------------------------------------- POST /api/events/[id]/checkin (event-night check-in)
+
+/** `true`/`false` or the strings "true"/"false"/"yes"/"no"/"1"/"0"; anything else is undefined. */
+function pickBoolean(f: Fields, keys: string[]): boolean | undefined {
+  for (const k of keys) {
+    const v = f[k];
+    if (typeof v === "boolean") return v;
+    if (typeof v === "string") {
+      const t = v.trim().toLowerCase();
+      if (["true", "yes", "y", "1"].includes(t)) return true;
+      if (["false", "no", "n", "0"].includes(t)) return false;
+    }
+  }
+  return undefined;
+}
+
+export async function checkInGuest(req: Request, id: string): Promise<Response> {
+  const runId = await resolveRunId(id);
+  if (!runId) return notFound();
+  const read = await readFields(req);
+  if (!read.ok) return read.res;
+  const f = read.fields;
+  const guestId = pickString(f, ["guest_id", "guestId", "guest"]);
+  if (!guestId) return errorResponse(400, "guest_id is required (for example \"G004\"): say which guest arrived.");
+
+  // arrived: a whole number of people; or present: true = everyone in the party, false = nobody.
+  let arrived: number | "all" | undefined;
+  const raw = f.arrived ?? f.count;
+  if (raw !== undefined && raw !== null && !(typeof raw === "string" && raw.trim() === "")) {
+    const n = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : NaN;
+    if (!Number.isInteger(n) || n < 0 || n > 1000) {
+      return errorResponse(422, "arrived must be a whole number of people, 0 or more (at most the seats the party holds).");
+    }
+    arrived = n;
+  } else {
+    const present = pickBoolean(f, ["present", "here", "all"]);
+    if (present !== undefined) arrived = present ? "all" : 0;
+  }
+  if (arrived === undefined) {
+    return errorResponse(422, "Send arrived (a whole number of people) or present (true = the whole party is here, false = nobody).");
+  }
+  const reason = pickString(f, ["reason", "note"])?.slice(0, 300);
+
+  let res;
+  try {
+    res = await service.checkIn(runId, guestId.trim(), arrived, { reason });
+  } catch (e) {
+    if (looksLikeBadKey(e)) return notFound();
+    throw e;
+  }
+  if (!res.ok) return errorResponse(res.status, res.message);
+  return jsonResponse({
+    ok: true, guestId: res.guestId, name: res.name, arrived: res.arrived, seats: res.seats, changed: res.changed,
+    totalArrived: res.totalArrived, totalExpected: res.totalExpected,
+  });
+}

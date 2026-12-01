@@ -13,8 +13,9 @@ Where each value is set: **local** is `.env.local`, **Vercel** is Project Settin
 | `AUTO_MIGRATE` | Set to `0` to stop the app applying `supabase/migrations/*.sql` when it first connects. | No | migrations applied | local, Vercel (normally unset) |
 | `GEMINI_API_KEY` | Google Gemini key used to read guest replies. Without it every reply is read by the deterministic rules reader. | Yes | none (rules fallback) | local, Vercel |
 | `GEMINI_MODEL` | Pins one model. Unset means the chain `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-flash-latest`. | No | the chain | local, Vercel |
-| `CRON_SECRET` | Shared secret for `POST /api/worker/tick` (header `x-cron-secret` or `Authorization: Bearer`). Without it the endpoint answers 401 to everyone. | Yes | none | local, Vercel, GH, and inside the Supabase `pg_cron` job (see below) |
-| `APP_URL` | Public address of the deployment. Read into the app environment; its operational use is as the target of the GitHub Actions tick. | No | none | GH (secret or repository variable), local, Vercel |
+| `CRON_SECRET` | Shared secret for `POST /api/worker/tick` (header `x-cron-secret` or `Authorization: Bearer`). Without it the endpoint answers 401 to everyone. Also the fallback signing key for RSVP and client links when `RSVP_SECRET` is unset. | Yes | none | local, Vercel, GH, and inside the Supabase `pg_cron` job (see below) |
+| `APP_URL` | Public address of the deployment (for example `https://basilandbrassevents.vercel.app`, no trailing path). It is the base of the personal RSVP link in every guest invitation, reminder and clarifying email (`/rsvp/<token>`) and of the client link (`/view/<token>`), and the GitHub Actions tick posts to it. **Without a usable `http(s)` APP_URL (or without a signing secret) no RSVP link is put in any email.** The client link falls back to the address of the request when APP_URL is unset. | No | none | Vercel, GH (secret or repository variable), local |
+| `RSVP_SECRET` | Signs the stateless guest RSVP links and the client-view links (HMAC-SHA256; the two use different labels, so one can never open the other). If unset, the signing key is derived from `CRON_SECRET`; if both are unset the RSVP link and the client link are switched off (no link in emails, `/rsvp/<token>` says online answers are not available, `POST /api/events/:id/share` answers 503). Changing it invalidates every link already sent. | Yes | derived from `CRON_SECRET` | local, Vercel |
 | `MAX_ACTIVE_RUNS` | Upper bound on events open at once; uploads beyond it get a refusal. | No | 200 | Vercel (optional) |
 
 ## Mail
@@ -50,18 +51,24 @@ Where each value is set: **local** is `.env.local`, **Vercel** is Project Settin
 | Name | Used by | Purpose | Secret |
 |---|---|---|---|
 | `BASE_URL` | `scripts/grader-sim.ts` | Address to test. Default `http://localhost:3000`. | No |
+| `E2E_BASE_URL` | `playwright.config.ts` (`npm run e2e:live`) | Run the browser tests against a deployed site instead of a local production build. | No |
+| `E2E_PORT` | `playwright.config.ts` | Port for the local production server the browser tests start. Default 3400. | No |
 | `CRON_SECRET` | `scripts/grader-sim.ts` | Optional. If present in the shell, the simulator also checks that the worker accepts the secret. | Yes |
 | `DATABASE_URL_MIGRATE` | `scripts/schedule-tick.mjs` | Direct Supabase connection used once to create the `pg_cron` job. Read from `.env.local`, never printed. | Yes |
 
 ## Starting points
 
-Local, nothing external needed (in-memory database, no mail sent, rules reader unless a key is set):
+Local, nothing external needed (in-memory database, no mail sent, rules reader unless a key is set). Add `APP_URL=http://localhost:3000` and a `CRON_SECRET` (any text) to `.env.local` if you want the RSVP link to appear in sandbox emails on your machine:
 
 ```bash
 DATABASE_URL= ALLOW_EPHEMERAL_DB=1 MAIL_MODE=sandbox npm run dev
 ```
 
-`.env.example` lists the names to copy into `.env.local`. For production, the Vercel project needs at least `DATABASE_URL`, `CRON_SECRET`, `GEMINI_API_KEY`, `SMTP_USER`, `SMTP_APP_PASSWORD`, `MAIL_FROM_NAME`. The GitHub repository needs `CRON_SECRET` and `APP_URL` for the safety-net workflow (it skips with a warning when either is missing). The Supabase `pg_cron` job carries the same secret in its request header; it is created by `scripts/schedule-tick.mjs`, which prints no secrets.
+`.env.example` lists the names to copy into `.env.local`. For production, the Vercel project needs at least `DATABASE_URL`, `CRON_SECRET`, `GEMINI_API_KEY`, `SMTP_USER`, `SMTP_APP_PASSWORD`, `MAIL_FROM_NAME` and `APP_URL`; set `RSVP_SECRET` too if you want links signed independently of the worker secret. The GitHub repository needs `CRON_SECRET` and `APP_URL` for the safety-net workflow (it skips with a warning when either is missing). The Supabase `pg_cron` job carries the same secret in its request header; it is created by `scripts/schedule-tick.mjs`, which prints no secrets.
+
+## Database migrations
+
+The schema is not an environment variable, but the app needs it. Four migrations exist (`supabase/migrations`): the foundation schema, service support, `20261130000100_checkin.sql` (check-in columns and trigger) and `20261201000100_event_details.sql` (optional when-and-where columns on `runs`). Apply them to a real database with `npm run db:migrate` (reads `DATABASE_URL`) **before** deploying code that needs them. The app also applies pending migrations when it first connects (unless `AUTO_MIGRATE=0`), but do not rely on that for the first request after a deploy: run the migration first.
 
 ## Rules
 

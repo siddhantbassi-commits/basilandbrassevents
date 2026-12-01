@@ -3,6 +3,8 @@
  * exactly as the handlers produce it. tests/api/openapi.test.ts fails if a route file has no entry here.
  */
 
+import { extraPaths } from "./openapi-extra";
+
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 type Obj = { [k: string]: Json };
 
@@ -167,10 +169,20 @@ function schemas(): Obj {
         links: { type: "object", properties: { view: str, final: str, messages: str } },
       },
     },
+    EventDetails: {
+      type: "object",
+      description: "Optional when and where, from optional columns of the Event sheet (event_date_time, duration_minutes, venue_name, venue_address, dress_code, notes). Absent when the sheet has none. Every field is optional; times are India time (Asia/Kolkata). A value that cannot be read is skipped with a BAD_OPTIONAL_FIELD warning and never stops a roster.",
+      properties: {
+        startMs: { ...int, description: "Start, epoch milliseconds. For a date-only event, midnight IST of that day." },
+        dateOnly: { ...bool, description: "True when the sheet gave a date with no time of day (an all-day calendar entry)." },
+        durationMinutes: { ...int, minimum: 15, maximum: 1440, description: "Absent means 180." },
+        venueName: { ...str, maxLength: 120 }, venueAddress: { ...str, maxLength: 240 }, dressCode: { ...str, maxLength: 80 }, notes: { ...str, maxLength: 500 },
+      },
+    },
     ValidateSuccess: {
       type: "object",
       required: ["ok", "valid", "errors", "warnings"],
-      properties: { ok: { const: true }, valid: { const: true }, eventId: str, guestCount: int, errors: { type: "array", items: ref("Issue"), maxItems: 0 }, warnings: { type: "array", items: ref("Issue") } },
+      properties: { ok: { const: true }, valid: { const: true }, eventId: str, guestCount: int, errors: { type: "array", items: ref("Issue"), maxItems: 0 }, warnings: { type: "array", items: ref("Issue") }, details: { ...ref("EventDetails"), description: "The optional when and where found on the Event sheet, when present." } },
     },
     RunSummary: {
       type: "object",
@@ -209,7 +221,7 @@ function schemas(): Obj {
         startedAt: int, closesAt: int, now: { ...int, description: "Virtual now for this run (equals real time unless a demo clock is used)." },
         secondsRemaining: { ...int, description: "Real seconds until the window closes (0 once closed)." },
         guests: { type: "array", items: { type: "object", properties: { guestId: str, name: str, status, seats: int, vip: bool } } },
-        run: { type: "object" },
+        run: { type: "object", description: "The run settings. `run.details` (see EventDetails) is present only when the Event sheet had optional when-and-where columns; clients such as an event header can show it.", properties: { details: ref("EventDetails") } },
         outcome: { type: "object", properties: { rows: { type: "array", items: ref("GuestRow") }, capacity: int, totalHeadcount: int, seatsFree: int, dietary: { type: "array", items: { type: "object", properties: { label: str, count: int } } }, waitlist: { type: "array", items: { type: "object", properties: { guestId: str, seats: int } } }, projectedMin: int, projectedMax: int, silentVips: { type: "array", items: str } } },
         final: { type: ["object", "null"], description: "Present once the run is closed." },
         warnings: { type: "array", items: ref("Issue") },
@@ -246,6 +258,7 @@ function schemas(): Obj {
         seq: int, to: str, from: str, subject: str, body: str,
         status: { type: "string", enum: ["queued", "sent", "sandboxed", "failed", "received", "ignored"] },
         at: int, error: str,
+        html: { ...str, description: "Only with ?html=1, and only for outbound emails: the styled HTML version of the email (inline styles only, nothing loaded from elsewhere)." },
       },
     },
     MessageList: {
@@ -272,6 +285,74 @@ function schemas(): Obj {
       type: "object",
       required: ["guest_id", "seats"],
       properties: { guest_id: str, seats: { ...int, minimum: 0, maximum: 1000, description: "Seats to count (the guest plus any plus-ones)." }, reason: { ...str, description: "Recorded in the audit trail." } },
+    },
+    CheckInRequest: {
+      type: "object",
+      required: ["guest_id"],
+      description: "Send `arrived` (the number of people of the party who are at the door) or `present` (true = the whole party, false = nobody). guestId is accepted for guest_id.",
+      properties: {
+        guest_id: str, guestId: str,
+        arrived: { ...int, minimum: 0, description: "People of this party who have arrived: 0 up to the seats the party holds. An absolute count, not an increment." },
+        present: { ...bool, description: "true = every seat of the party is here; false = nobody is." },
+        reason: { ...str, description: "Optional note kept in the audit trail." },
+      },
+    },
+    CheckInResult: {
+      type: "object",
+      required: ["ok", "guestId", "arrived", "seats", "totalArrived", "totalExpected"],
+      properties: {
+        ok: { const: true }, guestId: str, name: str,
+        arrived: { ...int, description: "People of this party now recorded as arrived." },
+        seats: { ...int, description: "Seats the party holds in the final headcount." },
+        changed: { ...bool, description: "false when the count was already this value (nothing was written)." },
+        totalArrived: { ...int, description: "People through the door across the whole event." },
+        totalExpected: { ...int, description: "The final headcount." },
+      },
+    },
+    RsvpAnswer: {
+      type: "object",
+      required: ["coming", "extraSeats", "dietary", "optedOut"],
+      properties: {
+        coming: { type: ["string", "null"], enum: ["yes", "no", "unsure", null] },
+        extraSeats: { ...int, minimum: 0, maximum: 6 },
+        dietary: { type: "array", items: { type: "object", properties: { label: str, count: { ...int, minimum: 1 }, note: str } } },
+        optedOut: bool,
+      },
+    },
+    RsvpState: {
+      type: "object",
+      required: ["ok", "state"],
+      description: "What one guest's page shows. Nothing about any other guest or the roster.",
+      properties: {
+        ok: bool,
+        state: { type: "string", enum: ["open", "closed", "cancelled", "invalid", "unavailable"] },
+        eventName: str, eventId: str, guestName: str,
+        closesAt: { ...int, description: "When the RSVP window closes, epoch milliseconds." },
+        closesAtLabel: { ...str, description: "The same, in IST, floored to the minute." },
+        currentAnswer: { ...ref("RsvpAnswer"), description: "What the guest last told us, by form or by email. Only while open." },
+        lateMessage: { ...str, description: "closed and cancelled: what to tell the guest." },
+        details: { ...ref("EventDetails"), description: "The optional when and where. Absent when the event has none, when this guest declined, or (once closed) when this guest holds no seat." },
+        detailLines: { type: "array", items: { type: "object", properties: { label: { type: "string", enum: ["When", "Where", "Dress code", "Note"] }, value: str } }, description: "The same details as ready-to-show one-line values." },
+        calendarUrl: { ...str, description: "Only when the event has a date: the path of this guest's .ics download (GET /api/rsvp/{token}/calendar)." },
+      },
+    },
+    RsvpRequest: {
+      type: "object",
+      required: ["coming", "extraSeats", "dietary"],
+      additionalProperties: false,
+      properties: {
+        coming: { type: "string", enum: ["yes", "no", "unsure"] },
+        extraSeats: { ...int, minimum: 0, maximum: 6, description: "People brought in addition to the guest. Each takes a seat. Ignored unless coming is yes." },
+        dietary: { type: "array", items: { type: "string", enum: ["vegetarian", "vegan", "jain", "eggless", "gluten-free", "dairy-free", "nut allergy", "shellfish allergy", "halal", "no beef", "no pork", "diabetic", "other"] }, description: "Requirements of the party, from the fixed list." },
+        dietaryCounts: { type: "object", additionalProperties: { ...int, minimum: 1, maximum: 7 }, description: "Optional: how many people of the party have each requirement (default 1, never more than the party)." },
+        other: { ...str, maxLength: 120, description: "Anything else the kitchen should know. Cleaned and cut to 120 characters." },
+        stop: { ...bool, description: "true = please do not contact me again. Wins over everything else: the guest is not counted and never emailed again." },
+      },
+    },
+    RsvpSaved: {
+      type: "object",
+      required: ["ok", "state", "message", "answer"],
+      properties: { ok: { const: true }, state: { const: "open" }, message: str, answer: ref("RsvpAnswer"), closesAt: int, closesAtLabel: str },
     },
     ActionOk: {
       type: "object",
@@ -327,8 +408,9 @@ export function buildOpenApiDocument(origin = ""): Obj {
         "RSVP and headcount desk for Basil & Brass Events. Upload a roster, guests are emailed, replies are read, and the host receives one Final headcount email when the window closes. Every error is JSON { ok:false, message, errors:[Issue] }. All responses are JSON with Cache-Control: no-store. CORS is open for GET and OPTIONS (and POST for the public intake).",
     },
     servers: origin ? [{ url: origin }] : [],
-    tags: [{ name: "Events" }, { name: "System" }],
+    tags: [{ name: "Events" }, { name: "Guests", description: "The guest RSVP link: a personal one-click page (no login) where a guest answers instead of replying by email." }, { name: "System" }],
     paths: {
+      ...extraPaths(),
       "/api/events": {
         get: {
           operationId: "listEvents", summary: "List runs", description: "Newest first. Lazily processes anything due unless tick=0.", tags: ["Events"],
@@ -380,6 +462,7 @@ export function buildOpenApiDocument(origin = ""): Obj {
             idParam,
             { name: "direction", in: "query", required: false, schema: { type: "string", enum: ["OUT", "IN"] } },
             { name: "guest_id", in: "query", required: false, schema: { type: "string" } },
+            { name: "html", in: "query", required: false, description: "1 adds the styled HTML version (field html) to outbound emails. Off by default to keep responses small.", schema: { type: "string", enum: ["1"] } },
           ],
         },
       },
@@ -403,6 +486,48 @@ export function buildOpenApiDocument(origin = ""): Obj {
           content: { "application/json": { schema: ref("OverrideRequest"), example: { guest_id: "G004", seats: 2, reason: "Confirmed by phone" } } },
         }, { "400": errRef("guest_id missing or seats not a whole number."), "409": errRef("Not allowed (already closed, unknown guest...).") }),
       },
+      "/api/events/{id}/checkin": {
+        post: idPost("checkInGuest", "Event-night check-in", "After the RSVP window has closed, set how many people of a guest's party have arrived (0 up to the seats the party holds). Only guests whose final status is ATTENDING can be checked in. Idempotent: it sets an absolute count, so repeating a request changes nothing. Recorded in the audit trail. It never sends an email and never changes the seating, the Final headcount or any limit.", { description: "Recorded (or already that count).", content: jsonContent(ref("CheckInResult"), { ok: true, guestId: "G004", name: "Meera Iyer", arrived: 2, seats: 3, changed: true, totalArrived: 34, totalExpected: 57 }) }, {
+          required: true,
+          content: { "application/json": { schema: ref("CheckInRequest"), examples: { count: { value: { guest_id: "G004", arrived: 2 } }, everyone: { value: { guest_id: "G004", present: true } } } } },
+        }, {
+          "400": errRef("guest_id missing, or the body is empty or not JSON."),
+          "404": errRef("Unknown event, or the event has no such guest."),
+          "409": errRef("The RSVP window has not closed yet (or the event was cancelled), or the guest is not attending.", { ok: false, message: "Check-in opens once the RSVP window has closed and the final headcount is set. This event is still open.", errors: [{ severity: "error", code: "CONFLICT", message: "Check-in opens once the RSVP window has closed and the final headcount is set. This event is still open." }] }),
+          "422": errRef("arrived is missing, not a whole number, negative, or more than the seats the party holds."),
+          "503": errRef("The database is not available.", { ok: false, message: "The database is not available right now, so nothing can be saved or read. Please try again shortly.", errors: [{ severity: "error", code: "UNAVAILABLE", message: "The database is not available right now." }] }),
+        }),
+      },
+      "/api/rsvp/{token}": {
+        get: {
+          operationId: "rsvpState", summary: "A guest's RSVP page state", tags: ["Guests"],
+          description: "Behind the personal link in each invitation (https://.../rsvp/{token}). Returns the event name, the guest's name, when the window closes and what the guest last answered, and nothing about anyone else. A closed or cancelled event answers 200 with state closed or cancelled. A malformed, forged or unknown token is always a plain 404 (it does not reveal whether a run exists). The token is signed and stateless; with no RSVP_SECRET (or CRON_SECRET) the feature is off and this answers 503.",
+          parameters: [{ name: "token", in: "path", required: true, description: "The signed token from the link in the guest's email.", schema: { type: "string" } }],
+          responses: {
+            "200": { description: "The state of this guest's page.", content: jsonContent(ref("RsvpState"), { ok: true, state: "open", eventName: "Autumn Gala", eventId: "EV-01", guestName: "Meera Iyer", closesAt: 1795002700000, closesAtLabel: "5:45 pm IST on 29 Nov", currentAnswer: { coming: "yes", extraSeats: 1, dietary: [{ label: "vegetarian", count: 1 }], optedOut: false } }) },
+            "404": errRef("Malformed, forged or unknown token.", { ok: false, message: "This link is not valid. Please use the link in your invitation email, or simply reply to that email.", state: "invalid", errors: [{ severity: "error", code: "NOT_FOUND", message: "This link is not valid." }] }),
+            "503": errRef("The feature is off (no secret configured), or the database is not available."),
+            "500": errRef("Unexpected server error. The body never contains internals."),
+          },
+        },
+        post: {
+          operationId: "rsvpSubmit", summary: "A guest answers by form", tags: ["Guests"],
+          description: "Takes the guest's answer and feeds it through the very same path as an email reply: stored as an inbound message (\"Web form: coming, 1 extra, vegetarian x1\"), saved as a reading, audited, do-not-contact set or cleared the same way. The same rules apply (VIPs first, whole parties, at most two reminders, one clarification, nobody emailed after declining or opting out, one Final headcount). It sends no email of its own. The latest answer wins until the window closes; after that the answer is stored as a late reply, changes nothing, and the response is 410. Rate limited per token and per client.",
+          parameters: [{ name: "token", in: "path", required: true, description: "The signed token from the link in the guest's email.", schema: { type: "string" } }],
+          requestBody: { required: true, content: { "application/json": { schema: ref("RsvpRequest"), example: { coming: "yes", extraSeats: 1, dietary: ["vegetarian"], other: "No onions please", stop: false } } } },
+          responses: {
+            "200": { description: "Saved.", content: jsonContent(ref("RsvpSaved"), { ok: true, state: "open", message: "Thank you. Your answer is saved.", answer: { coming: "yes", extraSeats: 1, dietary: [{ label: "vegetarian", count: 1 }], optedOut: false }, closesAt: 1795002700000, closesAtLabel: "5:45 pm IST on 29 Nov" }) },
+            "400": errRef("The body is not a JSON object."),
+            "404": errRef("Malformed, forged or unknown token."),
+            "410": errRef("The RSVP window has closed (or the event was cancelled). The answer is stored as a late reply and changes nothing.", { ok: false, message: "The RSVP window for Autumn Gala closed at 5:45 pm IST on 29 Nov. Your answer can no longer be changed here.", state: "closed", errors: [{ severity: "error", code: "CLOSED", message: "The RSVP window has closed." }] }),
+            "413": errRef("The body is larger than 8 KB."),
+            "422": errRef("The answer failed strict validation (an unknown field, extraSeats outside 0 to 6, an unknown dietary option...).", { ok: false, message: "Bringing anyone must be a whole number from 0 to 6.", state: "open", errors: [{ severity: "error", code: "BAD_FIELD", column: "extraSeats", message: "Bringing anyone must be a whole number from 0 to 6." }] }),
+            "429": errRef("Too many answers from this token (20 a minute) or this client (60 a minute). Retry after the Retry-After seconds."),
+            "503": errRef("The feature is off, or the database is not available."),
+            "500": errRef("Unexpected server error. The body never contains internals."),
+          },
+        },
+      },
       "/api/worker/tick": {
         get: tickOp("tickGet", "Process due work (GET, for Vercel Cron)"),
         post: tickOp("tickPost", "Process due work"),
@@ -424,6 +549,19 @@ export function buildOpenApiDocument(origin = ""): Obj {
             "400": errRef("Missing, too short or too long question, or the body is not JSON."),
             "429": errRef("More than 20 questions this hour."),
             "500": errRef("Unexpected failure."),
+          },
+        },
+      },
+      "/api/rsvp/{token}/calendar": {
+        get: {
+          operationId: "rsvpCalendar", summary: "A guest's calendar file (.ics)", tags: ["Guests"],
+          description: "The \"Add to calendar\" download on a guest's RSVP page: a valid RFC 5545 iCalendar file (Content-Type text/calendar, Content-Disposition attachment, filename invite.ics) with the event's date, venue, dress code and note. The time is India time (Asia/Kolkata), or all-day for a date-only event. The UID is stable (run code plus guest id) and the host's address is never in the file. Only for an event whose Event sheet had a date: a malformed, forged or unknown token, a cancelled event, or an event with no date is a plain 404. With no RSVP_SECRET (or CRON_SECRET) it answers 503.",
+          parameters: [{ name: "token", in: "path", required: true, description: "The signed token from the link in the guest's email.", schema: { type: "string" } }],
+          responses: {
+            "200": { description: "The calendar file.", content: { "text/calendar": { schema: { type: "string" }, example: "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n...\r\nEND:VCALENDAR\r\n" } } },
+            "404": errRef("Malformed, forged or unknown token, a cancelled event, or an event without a date."),
+            "503": errRef("The feature is off (no secret configured), or the database is not available."),
+            "500": errRef("Unexpected server error. The body never contains internals."),
           },
         },
       },

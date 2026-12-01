@@ -72,15 +72,23 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The course component 
 - Reply reading by Gemini with a deterministic rules reader that cross-checks it and takes over if Gemini is down.
 - Seating by the brief's priority; one `Final headcount` email in the exact format; escalations.
 - The Mail Room: every email in and out with its exact subject and body.
-- A REST API with OpenAPI, and a demo clock that plays a 45-minute window in about two minutes (sandbox only).
+- A REST API with OpenAPI, and a demo clock that plays a 45-minute window in under a minute at 60x speed (sandbox only).
 
 **The theatre** (beyond the brief)
 
-- The Stage on each event page: a seat map where each chair is a unit of capacity, guest cards on occupied chairs, waitlisted guests waiting in the wings, and an accessible table view beside it.
-- Pages: Home, Green Room (upload and check a roster), Season (all events), the event page, Mail Room, Insights, Ask, How it works, Trust, API docs, and a Sample show that plays a whole 40-guest event in about 45 seconds in sandbox mode.
+- **The Stage** on each event page: a seat map where each chair is a unit of capacity, guest cards on occupied chairs, waitlisted guests waiting in the wings, and an accessible table view beside it.
+- **A personal RSVP link** in every invitation, reminder and clarifying email: a signed link to a public page (`/rsvp/<token>`, no login) where a guest answers yes, no or "Not sure yet", says how many are coming with them and their dietary needs, and can stop further email. The answer goes through the very same pipeline as an email reply, so every rule of the brief still holds; "Not sure yet" triggers the one clarifying email. Needs `APP_URL` and a signing secret (see below); without them the emails simply carry no link.
+- **Event details and a calendar invite.** The Event sheet may carry optional columns (`event_date_time`, `duration_minutes`, `venue_name`, `venue_address`, `dress_code`, `notes`; template: `public/BasilBrass_Input_Template_with_details.xlsx`). Guest emails and the RSVP page then show a "When and where" block, and the confirmation email carries a `.ics` calendar file. A bad optional value is a warning, never an error: the brief's roster still works unchanged.
+- **Event-night check-in.** A Check-in tab on the event page, available once the window has closed: tick guests off as they arrive ("All here" or a count), and the Stage glows for the arrived. Counting people through the door never changes seating, the Final headcount or any email, and the database refuses a check-in on an open run or for a guest who is not attending.
+- **A Needs-you inbox** (`/needs-you`): everything across all events that a person should act on, ranked by urgency: silent VIPs, a window about to close, bounced addresses, failed or stuck sends, unmatched replies and more. Read only.
+- **A read-only client view**: the host makes a link; the agency's client opens it with no login and watches the room fill. It shows first names and seat status only, through an explicit allow-list: no email addresses, no messages, no host details.
+- **Allergy flagging** in the caterer brief: nut and shellfish allergies and any free-text allergy are singled out per party, because an allergy is not a preference.
+- **Branded HTML guest emails** (header, status chip, numbered question cards, deadline callout); the plain-text version is unchanged.
+- **Pages:** Home, Green Room (upload and check a roster), Season (all events), the event page, Needs you, Mail Room, Insights, Ask, How it works, Trust, API docs, and a Sample show that plays a whole 40-guest event in about 45 seconds in sandbox mode.
 - "Why this number" for each guest: their own words, what was understood, and the rule that decided their status.
 - Host controls that are real: close the window now, cancel a run, and the host's call on a silent VIP (a seat count with a required reason, written to the audit log).
 - A caterer brief the host can print or copy and send themselves; the system never contacts the caterer.
+- Motion and animated explainer diagrams (a shared motion kit that respects reduced-motion) on the How it works and Trust pages; presentation only.
 
 ## API quickstart
 
@@ -103,9 +111,26 @@ curl -sS -X POST "$BASE/api/events/$RUN_ID/replies" -H "Content-Type: applicatio
 # watch the run, then read the final email once the window has closed
 curl -sS "$BASE/api/events/$RUN_ID"
 curl -sS "$BASE/api/events/$RUN_ID/final"
+
+# on the night (only once the run is closed): G001 arrives with the whole party, or with one of two
+curl -sS -X POST "$BASE/api/events/$RUN_ID/checkin" -H "Content-Type: application/json" -d '{"guest_id":"G001","present":true}'
+curl -sS -X POST "$BASE/api/events/$RUN_ID/checkin" -H "Content-Type: application/json" -d '{"guest_id":"G002","arrived":1}'
+
+# make a read-only client link, and read what the client sees (no emails in it)
+curl -sS -X POST "$BASE/api/events/$RUN_ID/share"      # -> { "ok": true, "runId": "...", "url": "https://.../view/<token>" }
+curl -sS "$BASE/api/view/$VIEW_TOKEN"
+
+# the "Needs you" inbox across all events
+curl -sS "$BASE/api/attention"
+
+# a guest's own page and calendar file (the token is the one in their email's link)
+curl -sS "$BASE/api/rsvp/$RSVP_TOKEN"
+curl -sS "$BASE/api/rsvp/$RSVP_TOKEN/calendar"
+curl -sS -X POST "$BASE/api/rsvp/$RSVP_TOKEN" -H "Content-Type: application/json" \
+  -d '{"coming":"yes","extraSeats":1,"dietary":["vegetarian"]}'
 ```
 
-The sample roster is [`public/BasilBrass_Input_Template.xlsx`](public/BasilBrass_Input_Template.xlsx). Sandbox runs store mail in the Mail Room only. A run without `mail_mode=sandbox` sends real email to real addresses, within the daily cap; guests on reserved domains such as `example.com` are always kept in sandbox.
+The sample roster is [`public/BasilBrass_Input_Template.xlsx`](public/BasilBrass_Input_Template.xlsx); the same with the optional when-and-where columns is [`public/BasilBrass_Input_Template_with_details.xlsx`](public/BasilBrass_Input_Template_with_details.xlsx). Sandbox runs store mail in the Mail Room only. A run without `mail_mode=sandbox` sends real email to real addresses, within the daily cap; guests on reserved domains such as `example.com` are always kept in sandbox.
 
 ## Run it locally
 
@@ -118,17 +143,18 @@ npm install
 DATABASE_URL= ALLOW_EPHEMERAL_DB=1 MAIL_MODE=sandbox npm run dev
 ```
 
-That starts the app at http://localhost:3000 with an in-memory database (it forgets everything on restart) and no mail leaving your machine. Without `GEMINI_API_KEY` replies are read by the rules reader only. To use the real thing, copy `.env.example` to `.env.local` and fill in the names listed in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md). To prepare a Postgres database run `npm run db:migrate`.
+That starts the app at http://localhost:3000 with an in-memory database (it forgets everything on restart) and no mail leaving your machine. Without `GEMINI_API_KEY` replies are read by the rules reader only. To use the real thing, copy `.env.example` to `.env.local` and fill in the names listed in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md). To prepare a Postgres database run `npm run db:migrate`. To see the guest RSVP link in sandbox emails on your machine, also set `APP_URL=http://localhost:3000` and any `CRON_SECRET` (or `RSVP_SECRET`) in `.env.local`.
 
 ## Test it
 
 ```bash
 npm run check                                   # typecheck and the full vitest suite
 npx tsx scripts/grader-sim.ts                   # grader simulator against http://localhost:3000
+npm run e2e                                     # Playwright browser tests (needs a production build: npx next build)
 BASE_URL=https://basilandbrassevents.vercel.app npx tsx scripts/grader-sim.ts   # against the live site
 ```
 
-The strategy (unit, property, oracle, break-it, golden set, simulator, chaos, load, UI) is in [docs/TESTING.md](docs/TESTING.md).
+The strategy (unit, property, oracle, break-it, golden set, simulator, chaos, load, UI) is in [docs/TESTING.md](docs/TESTING.md), with the counts from the last full run.
 
 ## Verified end to end
 
@@ -155,9 +181,10 @@ plus one `ESCALATION` for the silent VIP. Outbound mail was 7 INITIAL, 4 REMINDE
 ## How it deploys
 
 - Push to `main` on GitHub; Vercel builds and deploys that commit to production (region `bom1`, Mumbai). The footer and `GET /api/health` show the commit, so the live code can be matched to the repository.
-- Data lives in Supabase Postgres in Mumbai. Migrations in `supabase/migrations` are applied by `npm run db:migrate` and again, idempotently, when the app first connects.
+- Data lives in Supabase Postgres in Mumbai. Migrations in `supabase/migrations` (four so far, including `20261130000100_checkin.sql` and `20261201000100_event_details.sql`) are applied by `npm run db:migrate`. **Apply migrations with `npm run db:migrate` before deploying code that needs them**: new code that reads a new column fails against a database that does not have it yet. The app also applies pending migrations when it first connects, but do not rely on that for the first request after a deploy.
+- Vercel environment: besides the database and mail variables, set `APP_URL` (the public address) and `CRON_SECRET`; `RSVP_SECRET` is optional (the RSVP and client links are signed with it, or with a key derived from `CRON_SECRET`). Without `APP_URL` and a secret the emails carry no RSVP link and client links are switched off. All names are in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
 - Time is driven by a Supabase `pg_cron` job that calls `/api/worker/tick` every minute (created by `scripts/schedule-tick.mjs`), with `.github/workflows/tick.yml` as a five-minute safety net. Any read of a run also processes what is due, so a late scheduler never loses an email.
-- GitHub Actions CI (`.github/workflows/ci.yml`): install, typecheck, tests, secret scan, build.
+- GitHub Actions CI (`.github/workflows/ci.yml`): install, typecheck, unit and API tests, secret scan, build. The Playwright browser tests (`npm run e2e`, or `npm run e2e:live` against the deployed site) are run by hand, not in CI.
 
 ## Stack
 
@@ -171,6 +198,8 @@ Next.js 16 (App Router), React 19, TypeScript, Supabase Postgres (`pg`), PGlite 
 - Row level security on every table with no policy; the public database API can read and write nothing.
 - Secrets live only in `.env.local`, Vercel and GitHub secrets; CI scans for them (`scripts/secret-scan.mjs`).
 - Spreadsheet formulas and HTML in names are neutralised on display and export.
+- The guest RSVP link and the client link are stateless signed tokens (HMAC-SHA256, constant-time compare, different labels so one never opens the other); every invalid token gets the same plain 404. The client view is built by copying an allow-list of fields, so a field added later cannot leak, and it never carries email addresses.
+- Optional event details are checked twice, in the roster reader and by database CHECKs, so a multi-line value (a header or calendar injection vector) cannot be stored; the `.ics` file never contains the host's address.
 
 ## What is deliberately not built
 
@@ -198,6 +227,7 @@ The brief is silent in places. These are my readings, each one line in code (`do
 
 Other honest limits:
 
+- There are no accounts (the brief requires a link that opens for anyone), so these links are shared secrets, not permissions: anyone who holds a client link sees that event's redacted room, and the API is open to anyone who knows an event id. The client view hides personal data; it is not an access-control system.
 - The mailbox is one shared Gmail account; Gmail's own sending limits apply, which is why live mail has a daily cap.
 - Replies are read by Gemini with a rules cross-check. Unusual phrasing can cost a guest one extra clarifying email. It is designed never to turn a doubtful reply into a seat.
 

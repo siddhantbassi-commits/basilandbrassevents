@@ -8,6 +8,7 @@ import { DEMO_CLOCK_SPEED, DEMO_EVENT } from "@/lib/demo/roster";
 import { SCRIPT } from "@/lib/demo/script";
 import { startDemoShow } from "@/lib/demo/driver";
 import { Notice, Spinner } from "./ui";
+import { Reveal, Stagger } from "@/components/motion/Reveal";
 
 type Stage = "idle" | "roster" | "upload" | "start" | "error";
 
@@ -53,13 +54,13 @@ export default function DemoShow() {
         <div aria-live="polite" style={{ marginTop: "var(--s3)" }}>{error ? <Notice tone="error" role="alert">{error}</Notice> : null}</div>
       </div>
 
-      <h2>What will happen</h2>
-      <ol className="cx-prose" style={{ paddingLeft: "1.3em" }}>
+      <Reveal><h2>What will happen</h2></Reveal>
+      <Stagger as="ol" className="cx-prose" style={{ paddingLeft: "1.3em" }}>
         <li>A roster of 40 guests (5 of them VIPs) for a room of {DEMO_EVENT.venue_capacity} seats is built and uploaded as a <strong>sandbox</strong> run on a fast clock: one real second is one minute of event time ({DEMO_CLOCK_SPEED}x).</li>
         <li>You are taken to the event page to watch the Stage fill. Reminders fall due at 15 and 30 event-minutes, and the window closes at 45.</li>
         <li>{SCRIPT.length} scripted replies arrive: yeses, plus-ones, a maybe that is cleared up, an opt-out, an out-of-office, mixed dietary needs, a VIP who never answers, and more yeses than seats.</li>
         <li>At the close, the final headcount lands: the curtain call. Everything is real software doing real work; only the guests are pretend.</li>
-      </ol>
+      </Stagger>
 
       <details style={{ marginTop: "var(--s4)" }}>
         <summary className="cx-btn cx-btn--link" style={{ display: "inline-flex" }}><FlaskConical size={16} aria-hidden="true" /> Read the script</summary>

@@ -38,9 +38,9 @@ function Chip({ row, onWhy }: { row: GuestRow; onWhy: (id: string) => void }) {
   const Ic = ICON[row.status];
   return (
     <li>
-      <button type="button" className="stg-tchip" style={{ borderColor: st.ring }} onClick={() => onWhy(row.guestId)} title={row.reason} aria-label={`${row.name}, ${st.word.toLowerCase()}. Why this number`}>
+      <button type="button" className="stg-tchip" style={{ borderColor: st.ring }} onClick={() => onWhy(row.guestId)} title={row.reason} aria-label={`${row.name} ${st.word}. Why this number`}>
         <Ic size={13} strokeWidth={3} aria-hidden="true" style={{ color: st.text }} />
-        <span className="stg-tchip-name">{row.name}</span>
+        <span className="stg-tchip-name">{row.name}</span>{" "}
         <span className="stg-tchip-word" style={{ color: st.text }}>{st.word}</span>
       </button>
     </li>

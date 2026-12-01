@@ -1,4 +1,5 @@
 import styles from "./landing.module.css";
+import { Stagger } from "@/components/motion/Reveal";
 
 const BEATS = [
   {
@@ -77,7 +78,7 @@ const BEATS = [
 
 export default function Beats() {
   return (
-    <ol className={styles.beats}>
+    <Stagger as="ol" className={styles.beats}>
       {BEATS.map((b) => (
         <li key={b.n} className={styles.beat}>
           <div className={styles.beatArt}>{b.art}</div>
@@ -86,6 +87,6 @@ export default function Beats() {
           <p>{b.text}</p>
         </li>
       ))}
-    </ol>
+    </Stagger>
   );
 }

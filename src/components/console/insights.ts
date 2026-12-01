@@ -90,3 +90,30 @@ export function moneySaved(closedEvents: number): MoneySaved {
 }
 
 export const rupees = (n: number): string => `₹${Math.round(n).toLocaleString("en-IN")}`;
+
+/**
+ * Largest-remainder rounding: split `cells` among the counts so the parts always add up to exactly `cells`
+ * (or to nothing when the counts are all zero). Used for the waffle of chairs and the dietary ring of dots.
+ */
+export function apportion(counts: number[], cells: number): number[] {
+  const total = counts.reduce((a, b) => a + Math.max(0, b), 0);
+  if (total <= 0 || cells <= 0) return counts.map(() => 0);
+  const exact = counts.map((c) => (Math.max(0, c) / total) * cells);
+  const base = exact.map(Math.floor);
+  let left = cells - base.reduce((a, b) => a + b, 0);
+  const order = exact.map((e, i) => ({ i, r: e - Math.floor(e) })).sort((a, b) => b.r - a.r || a.i - b.i);
+  for (const o of order) { if (left <= 0) break; base[o.i]! += 1; left -= 1; }
+  return base;
+}
+
+/** The hour of day (0 to 23) in Indian time for a timestamp in milliseconds. */
+export function hourIst(ms: number): number {
+  return new Date(ms + 5.5 * 3600_000).getUTCHours();
+}
+
+/** Replies received, by hour of day in Indian time (real timestamps). Only real, matched replies count. */
+export function replyHours(messages: MessageRecord[]): number[] {
+  const out = new Array<number>(24).fill(0);
+  for (const m of messages) if (m.direction === "IN" && m.kind === "REPLY" && m.status === "received") out[hourIst(m.at)]! += 1;
+  return out;
+}

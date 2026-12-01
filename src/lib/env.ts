@@ -27,6 +27,8 @@ export interface AppEnv {
   geminiApiKey: string | null;
   geminiModel: string | null;
   cronSecret: string | null;
+  /** Signs the guest RSVP links. Optional: falls back to a derivation of CRON_SECRET; with neither, the RSVP link feature is off. */
+  rsvpSecret: string | null;
   appUrl: string | null;
   commit: string | null;
 }
@@ -70,6 +72,7 @@ export function getEnv(source: Source = process.env): AppEnv {
     geminiApiKey: str(source.GEMINI_API_KEY),
     geminiModel: str(source.GEMINI_MODEL),
     cronSecret: str(source.CRON_SECRET),
+    rsvpSecret: str(source.RSVP_SECRET),
     appUrl: str(source.APP_URL),
     commit: str(source.VERCEL_GIT_COMMIT_SHA) ?? str(source.COMMIT_SHA),
   };

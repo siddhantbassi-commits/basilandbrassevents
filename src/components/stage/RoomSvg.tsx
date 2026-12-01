@@ -19,6 +19,8 @@ export interface ChairItem {
   partySize?: number;
   /** Entrance style when this card has just appeared. */
   fresh?: "join" | "promoted" | null;
+  /** Event-night check-in: this person has arrived (closed runs only). */
+  here?: boolean;
 }
 
 const STATUS_ICON = { ATTENDING: Check, DECLINED: XIcon, WAITLISTED: Hourglass, NO_REPLY: MailX } as const;
@@ -70,13 +72,14 @@ function DietRow({ row, y, x0 }: { row: GuestRow; y: number; x0: number }) {
   );
 }
 
-function CardFull({ row, plus, slot, partySize, highlight }: { row: GuestRow; plus: boolean; slot: number; partySize: number; highlight: boolean }) {
+function CardFull({ row, plus, slot, partySize, highlight, here }: { row: GuestRow; plus: boolean; slot: number; partySize: number; highlight: boolean; here: boolean }) {
   const st = STATUS[row.status];
   const Ic = STATUS_ICON[row.status];
-  const word = row.status === "WAITLISTED" && row.waitlistPosition ? `Waitlisted #${row.waitlistPosition}` : st.word;
+  const word = row.status === "WAITLISTED" && row.waitlistPosition ? `Waitlisted #${row.waitlistPosition}` : here ? "Arrived" : st.word;
   return (
     <g>
       {highlight && <rect x={-52} y={-32} width={104} height={64} rx={12} fill="none" stroke="var(--focus)" strokeWidth={3} />}
+      {here && <rect className="stg-here-ring" x={-51} y={-31} width={102} height={62} rx={12} fill="none" stroke="var(--brass-bright)" strokeWidth={3.2} />}
       <rect x={-48} y={-28} width={96} height={56} rx={9} style={{ fill: "var(--card)", stroke: plus ? "var(--brass)" : "var(--card-line)", filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.35))" }} strokeWidth={plus ? 1.6 : 1} strokeDasharray={plus ? "4 3" : undefined} />
       <circle cx={-30} cy={-7} r={12.5} style={{ fill: st.tint, stroke: st.ring }} strokeWidth={3} />
       <text x={-30} y={-3.6} textAnchor="middle" fontSize={plus ? 10 : 9.5} fontWeight={700} style={{ fill: "var(--card-text)" }}>{plus ? "+1" : initials(row.name)}</text>
@@ -89,7 +92,7 @@ function CardFull({ row, plus, slot, partySize, highlight }: { row: GuestRow; pl
         <text x={-13} y={-4} fontSize={10.5} fontWeight={600} style={{ fill: "var(--card-text)" }}>{shortName(row.name, 10)}</text>
       )}
       <Ic x={-13} y={plus ? 5 : 2} width={10} height={10} strokeWidth={3} style={{ color: st.ink }} />
-      <text x={0} y={plus ? 13.5 : 10.5} fontSize={8.5} fontWeight={600} style={{ fill: st.ink }}>{plus ? "Attending" : word}</text>
+      <text x={0} y={plus ? 13.5 : 10.5} fontSize={8.5} fontWeight={600} style={{ fill: st.ink }}>{plus ? (here ? "Arrived" : "Attending") : word}</text>
       {!plus && row.dietary.length > 0 && <DietRow row={row} y={13} x0={-42} />}
       {!plus && row.vip && (
         <g>
@@ -103,21 +106,28 @@ function CardFull({ row, plus, slot, partySize, highlight }: { row: GuestRow; pl
           <text x={26} y={-25.2} textAnchor="middle" fontSize={8.5} fontWeight={700} style={{ fill: "var(--card-text)" }}>+{partySize - 1}</text>
         </g>
       )}
+      {here && (
+        <g className="stg-here-mark" data-testid="stage-here-mark">
+          <circle cx={45} cy={26} r={9} style={{ fill: "var(--brass-bright)", stroke: "var(--card)" }} strokeWidth={2} />
+          <Check x={40.5} y={21.5} width={9} height={9} strokeWidth={3.6} style={{ color: "var(--ink-on-brass)" }} />
+        </g>
+      )}
       {slot > 0 && null}
     </g>
   );
 }
 
-function CardCompact({ row, plus, partySize, highlight }: { row: GuestRow; plus: boolean; partySize: number; highlight: boolean }) {
+function CardCompact({ row, plus, partySize, highlight, here }: { row: GuestRow; plus: boolean; partySize: number; highlight: boolean; here: boolean }) {
   const st = STATUS[row.status];
   const Ic = STATUS_ICON[row.status];
   return (
     <g>
       {highlight && <circle r={25} fill="none" stroke="var(--focus)" strokeWidth={3} />}
+      {here && <circle className="stg-here-ring" r={23.5} fill="none" stroke="var(--brass-bright)" strokeWidth={3.4} />}
       <circle r={19} style={{ fill: "var(--card)", stroke: st.ring, filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.35))" }} strokeWidth={3.5} strokeDasharray={plus ? "5 3" : undefined} />
       <text y={4} textAnchor="middle" fontSize={11} fontWeight={700} style={{ fill: "var(--card-text)" }}>{plus ? "+1" : initials(row.name)}</text>
-      <circle cx={14} cy={14} r={7.5} style={{ fill: st.ring, stroke: "var(--card)" }} strokeWidth={1.5} />
-      <Ic x={10} y={10} width={8} height={8} strokeWidth={3.4} style={{ color: "#fff" }} />
+      <circle cx={14} cy={14} r={7.5} style={{ fill: here ? "var(--brass-bright)" : st.ring, stroke: "var(--card)" }} strokeWidth={1.5} className={here ? "stg-here-mark" : undefined} />
+      <Ic x={10} y={10} width={8} height={8} strokeWidth={3.4} style={{ color: here ? "var(--ink-on-brass)" : "#fff" }} />
       {!plus && row.vip && (
         <g>
           <circle cx={14} cy={-14} r={7.5} style={{ fill: "var(--brass-bright)", stroke: "var(--card)" }} strokeWidth={1.5} />
@@ -179,9 +189,9 @@ const Chair = memo(function Chair({ item, density, highlight, reduced, delayMs, 
             style={{ transformBox: "fill-box", transformOrigin: "center" }}
           >
             {density === "full" ? (
-              <CardFull row={row} plus={kind === "plus"} slot={item.slot ?? 0} partySize={item.partySize ?? 1} highlight={highlight} />
+              <CardFull row={row} plus={kind === "plus"} slot={item.slot ?? 0} partySize={item.partySize ?? 1} highlight={highlight} here={item.here === true} />
             ) : (
-              <CardCompact row={row} plus={kind === "plus"} partySize={item.partySize ?? 1} highlight={highlight} />
+              <CardCompact row={row} plus={kind === "plus"} partySize={item.partySize ?? 1} highlight={highlight} here={item.here === true} />
             )}
           </motion.g>
         )}

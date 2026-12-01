@@ -13,6 +13,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", label: "Home", key: "h", hint: "The front of house", keywords: "landing start" },
   { href: "/green-room", label: "Green Room", key: "g", hint: "Upload a roster", keywords: "upload roster excel xlsx new" },
   { href: "/events", label: "Season", key: "s", hint: "Every event at a glance", keywords: "events dashboard list" },
+  { href: "/needs-you", label: "Needs you", key: "n", hint: "Everything that needs a person", keywords: "inbox urgent attention todo alerts" },
   { href: "/mail", label: "Mail Room", key: "m", hint: "Every email sent and received", keywords: "email inbox outbox messages" },
   { href: "/insights", label: "Insights", key: "i", hint: "Response funnel and money saved", keywords: "analytics charts" },
   { href: "/ask", label: "Ask", key: "a", hint: "Ask a question", keywords: "question chat gemini" },

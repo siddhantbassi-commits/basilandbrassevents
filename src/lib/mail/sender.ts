@@ -1,6 +1,6 @@
 import { isSandboxAddress, isValidEmail, normaliseEmail } from "../addresses";
 import type { MailMode } from "../types";
-import { MailNotConfiguredError, MailSendError, RecipientGuardError, type MailTransport } from "./types";
+import { MailNotConfiguredError, MailSendError, RecipientGuardError, type MailAttachment, type MailTransport } from "./types";
 
 /**
  * The one place a message leaves the application. In order:
@@ -24,6 +24,8 @@ export interface DeliveryMessage {
   providerMessageId: string;
   replyTo?: string;
   listUnsubscribe?: string;
+  /** Optional attachments (the calendar invite). Sent by the transport; a sandboxed message never leaves, so it carries none. */
+  attachments?: MailAttachment[];
 }
 
 export type DeliveryResult =
@@ -75,6 +77,7 @@ export function createSender(deps: SenderDeps) {
           text: msg.text,
           ...(msg.html ? { html: msg.html } : {}),
           ...(msg.listUnsubscribe ? { listUnsubscribe: clean(msg.listUnsubscribe) } : {}),
+          ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
         });
         return { status: "sent", messageId: sent.messageId || msg.providerMessageId };
       } catch (e) {

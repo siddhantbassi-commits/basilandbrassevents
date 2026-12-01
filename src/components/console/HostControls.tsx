@@ -6,6 +6,7 @@ import type { RunView } from "@/lib/types";
 import { cancelRun, closeRun, overrideGuest } from "@/lib/client/api";
 import { ConfirmDialog, Notice, useAnnouncer } from "./ui";
 import { istStamp, safeName } from "./fmt";
+import ShareWithClient from "./ShareWithClient";
 
 export default function HostControls({ view, runId, onChanged }: { view: RunView; runId: string; onChanged?: () => void }) {
   const uid = useId();
@@ -102,6 +103,8 @@ export default function HostControls({ view, runId, onChanged }: { view: RunView
           </>
         )}
       </div>
+
+      <ShareWithClient runId={runId} disabled={phase === "CANCELLED"} />
 
       <div style={{ marginTop: "var(--s3)" }}>{region}</div>
       {phase === "CLOSED" ? <Notice tone="ok" title="This event is closed."><p>The final headcount has been sent to the host. Late replies are stored and shown but never change it.</p></Notice> : null}

@@ -40,8 +40,8 @@ export default function WhatIf({ view }: { view: RunView; runId?: string; onChan
         <div className="cx-row cx-row--between">
           <label htmlFor={`${uid}-r`} className="cx-label" style={{ fontSize: "1rem" }}>What if the room held <output htmlFor={`${uid}-r`} style={{ color: "var(--brass-bright)", fontSize: "1.4rem", fontFamily: "var(--font-display)" }}>{cap}</output> seats?</label>
           <div className="cx-row">
-            <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => setCap((c) => Math.max(0, c - 1))} aria-label="One seat fewer"><ArrowDown size={16} aria-hidden="true" /> 1</button>
-            <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => setCap((c) => Math.min(max, c + 1))} aria-label="One seat more"><ArrowUp size={16} aria-hidden="true" /> 1</button>
+            <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => setCap((c) => Math.max(0, c - 1))} aria-label="1, one seat fewer"><ArrowDown size={16} aria-hidden="true" /> 1</button>
+            <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => setCap((c) => Math.min(max, c + 1))} aria-label="1, one seat more"><ArrowUp size={16} aria-hidden="true" /> 1</button>
             <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => setCap(real)} disabled={cap === real}><RotateCcw size={16} aria-hidden="true" /> Back to {real}</button>
           </div>
         </div>

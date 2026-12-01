@@ -9,6 +9,7 @@ import { Notice, useAnnouncer } from "./ui";
 import { buildCatererCsv, buildCatererText, type BriefInput } from "./csv";
 import { placeCards, planTables, seatedParties, type PlaceCard, type PlanTable } from "./tablePlan";
 import { istStamp, safeName } from "./fmt";
+import { detailLines } from "@/lib/engine/event-details";
 
 type Sheet = "brief" | "cards" | "plan";
 
@@ -25,6 +26,7 @@ export function briefInputOf(view: RunView, tableSize: number): BriefInput & { t
     rows: src.rows,
     tables,
     cards: placeCards(tables),
+    ...(view.run.details ? { details: view.run.details } : {}),
   };
 }
 
@@ -34,6 +36,11 @@ function BriefSheet({ b, view }: { b: ReturnType<typeof briefInputOf>; view: Run
       <p className="cx-eyebrow" style={{ color: "#7d5d14" }}>Basil &amp; Brass Events · Caterer brief</p>
       <h2 style={{ fontSize: "2rem" }}>{safeName(b.eventName)}</h2>
       <p className="cx-muted" style={{ marginTop: 0 }}>Event {b.eventId}. {b.provisional ? "PROVISIONAL: the RSVP window is still open, so this number can still change." : `Final, frozen when the RSVP window closed${view.run.closedAt ? ` (${istStamp(view.run.closedAt)})` : ""}.`}</p>
+      {detailLines(b.details).length > 0 ? (
+        <dl data-testid="brief-details" style={{ margin: "12px 0 0", display: "grid", gridTemplateColumns: "auto 1fr", gap: "4px 14px" }}>
+          {detailLines(b.details).map((l) => <div key={l.label} style={{ display: "contents" }}><dt style={{ fontWeight: 700 }}>{l.label}</dt><dd style={{ margin: 0 }}>{safeName(l.value)}</dd></div>)}
+        </dl>
+      ) : null}
       <div className="cx-bigcount" aria-label={`Total headcount ${b.totalHeadcount}`}>{b.totalHeadcount}</div>
       <p style={{ marginTop: 4 }}>people to cater for (guests plus plus-ones). Venue capacity {b.capacity}.</p>
       <h3 style={{ marginTop: 24 }}>Dietary requirements</h3>

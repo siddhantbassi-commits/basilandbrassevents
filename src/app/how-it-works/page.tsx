@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import "@/components/console/console.css";
 import HowItWorksMap from "@/components/console/HowItWorksMap";
+import PageHead from "@/components/console/PageHead";
+import { Reveal, Stagger } from "@/components/motion/Reveal";
+import ExplainerTabs from "@/components/diagrams/ExplainerTabs";
 
 export const metadata: Metadata = { title: { absolute: "How it works | Basil & Brass Events" }, description: "The whole system as a map, and the fifteen rules written for a host." };
 
@@ -32,21 +35,25 @@ const RULES: [string, string, string][] = [
 ];
 
 export default function HowItWorksPage() {
+  const steps = (
+    <ol className="cx-prose" style={{ paddingLeft: "1.3em" }}>
+      {STAGES.map(([h, t]) => <li key={h} style={{ marginBottom: 8 }}><strong>{h}.</strong> {t}</li>)}
+    </ol>
+  );
   return (
     <div className="cx-page">
-      <p className="cx-eyebrow">Behind the curtain</p>
-      <h1>How it works</h1>
-      <p className="cx-lede">The whole system on one map. Stages run left to right, and each row is who does the work. Where a person must look before anything happens, there is a gold diamond.</p>
-      <HowItWorksMap />
+      <PageHead eyebrow="Behind the curtain" title="How it works">The whole system on one map. Stages run left to right, and each row is who does the work. Where a person must look before anything happens, there is a gold diamond. Press Play to watch a reply travel through it.</PageHead>
+      <Reveal delay={100}><HowItWorksMap /></Reveal>
 
-      <h2>The same thing, as steps</h2>
-      <ol className="cx-prose" style={{ paddingLeft: "1.3em" }}>
-        {STAGES.map(([h, t]) => <li key={h} style={{ marginBottom: 8 }}><strong>{h}.</strong> {t}</li>)}
-      </ol>
+      <Reveal>
+        <h2 id="rules-in-motion">Two rules, in motion</h2>
+        <p className="cx-lede">The two rules guests feel most: who gets a seat, and when we nudge. Both play out below, and the seating one runs the real rule as you change the room.</p>
+      </Reveal>
+      <Reveal><ExplainerTabs steps={steps} /></Reveal>
 
-      <h2>The rules, in plain words</h2>
-      <p className="cx-lede">Fifteen choices were made where the brief was silent. Here they are as a host would want to read them.</p>
-      <div className="cx-grid cx-grid--2">
+      <Reveal><h2>The rules, in plain words</h2>
+      <p className="cx-lede">Fifteen choices were made where the brief was silent. Here they are as a host would want to read them.</p></Reveal>
+      <Stagger className="cx-grid cx-grid--3w">
         {RULES.map(([code, h, t]) => (
           <article key={code} className="cx-panel cx-panel--tight">
             <p className="cx-eyebrow" style={{ marginBottom: 4 }}>{code}</p>
@@ -54,7 +61,7 @@ export default function HowItWorksPage() {
             <p className="cx-muted" style={{ margin: 0 }}>{t}</p>
           </article>
         ))}
-      </div>
+      </Stagger>
     </div>
   );
 }

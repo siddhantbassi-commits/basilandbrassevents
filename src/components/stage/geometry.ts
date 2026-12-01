@@ -75,17 +75,29 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 /** Accept being drawn this much smaller than natural size before choosing fewer columns. */
 const MIN_FIT = 0.8;
 
-export function layoutRoom(chairCount: number, mode: RoomMode, density: Density, availWidth = 1100): RoomLayout {
+/** The drawing is never scaled up past this, so cards on a huge monitor are larger but never cartoonish. */
+export const MAX_SCALE = 1.3;
+
+export function layoutRoom(chairCount: number, mode: RoomMode, density: Density, availWidth = 1100, availHeight?: number): RoomLayout {
   const n = Math.max(0, Math.floor(chairCount));
   const m = METRICS[density];
   const avail = Number.isFinite(availWidth) && availWidth > 0 ? availWidth : 1100;
-  return mode === "tables" ? layoutTables(n, m, density, avail) : layoutRows(n, m, density, avail);
+  const availH = availHeight !== undefined && Number.isFinite(availHeight) && availHeight > 0 ? availHeight : undefined;
+  return mode === "tables" ? layoutTables(n, m, density, avail, availH) : layoutRows(n, m, density, avail);
 }
 
-function layoutTables(n: number, m: Metrics, density: Density, avail: number): RoomLayout {
+function layoutTables(n: number, m: Metrics, density: Density, avail: number, availH?: number): RoomLayout {
   const tableCount = Math.ceil(n / TABLE_SIZE);
-  const maxCols = clamp(Math.floor((avail - 2 * m.padX) / MIN_FIT / m.cellW), 1, 6);
-  const cols = Math.max(1, Math.min(maxCols, tableCount || 1));
+  const maxCols = clamp(Math.floor((avail - 2 * m.padX) / MIN_FIT / m.cellW), 1, 10);
+  let cols = Math.max(1, Math.min(maxCols, tableCount || 1));
+  if (availH && cols > 1) {
+    // Given the height of the viewing box, take the fewest columns whose whole room still fits without scrolling: bigger cards, same view.
+    for (let c = 1; c < cols; c++) {
+      const w = 2 * m.padX + c * m.cellW;
+      const h = m.padTop + m.padBottom + Math.ceil(tableCount / c) * m.cellH;
+      if (availH / h >= Math.min(avail / w, MAX_SCALE)) { cols = c; break; }
+    }
+  }
   const gridRows = Math.max(1, Math.ceil(tableCount / cols));
   const width = 2 * m.padX + cols * m.cellW;
   const height = m.padTop + m.padBottom + gridRows * m.cellH;
@@ -112,7 +124,7 @@ function layoutTables(n: number, m: Metrics, density: Density, avail: number): R
 
 function layoutRows(n: number, m: Metrics, density: Density, avail: number): RoomLayout {
   const labelW = density === "full" ? 34 : 26;
-  const maxPer = clamp(Math.floor((avail - 2 * m.padX - labelW - m.aisle) / MIN_FIT / m.seatW), 4, density === "full" ? 14 : 30);
+  const maxPer = clamp(Math.floor((avail - 2 * m.padX - labelW - m.aisle) / MIN_FIT / m.seatW), 4, density === "full" ? 18 : 40);
   const rowCount = Math.max(1, Math.ceil(n / maxPer));
   const perRow = Math.max(1, Math.ceil(n / rowCount));
   const hasAisle = perRow >= 8;

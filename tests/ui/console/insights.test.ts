@@ -49,3 +49,25 @@ describe("dietary mix and money", () => {
     expect(rupees(300000)).toBe("₹3,00,000");
   });
 });
+
+import { apportion, hourIst, replyHours } from "@/components/console/insights";
+describe("insight forms", () => {
+  it("apportion always fills exactly the cells and keeps the order of size", () => {
+    for (const counts of [[5, 3, 2], [1, 1, 1], [33, 33, 34], [0, 7, 0], [97, 2, 1]]) {
+      const parts = apportion(counts, 100);
+      expect(parts.reduce((a, b) => a + b, 0)).toBe(100);
+    }
+    expect(apportion([0, 0, 0], 100)).toEqual([0, 0, 0]);
+    expect(apportion([1, 1, 1], 100).sort()).toEqual([33, 33, 34]);
+    expect(apportion([50, 25], 4)).toEqual([3, 1]);
+  });
+  it("hours are Indian time and replies are counted by hour", () => {
+    expect(hourIst(Date.UTC(2026, 0, 1, 0, 0))).toBe(5); // 05:30 IST
+    expect(hourIst(Date.UTC(2026, 0, 1, 18, 29))).toBe(23);
+    const at = Date.UTC(2026, 0, 1, 4, 0); // 09:30 IST
+    const mk = (over: object) => ({ id: "x", direction: "IN", kind: "REPLY", status: "received", at, ...over }) as never;
+    const h = replyHours([mk({}), mk({}), mk({ direction: "OUT" }), mk({ status: "ignored" })]);
+    expect(h[9]).toBe(2);
+    expect(h.reduce((a, b) => a + b, 0)).toBe(2);
+  });
+});

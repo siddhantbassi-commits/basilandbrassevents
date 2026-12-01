@@ -5,6 +5,7 @@ import { CornerDownLeft, Keyboard, Search, Sun, Theater, X } from "lucide-react"
 import { fetchRuns } from "@/lib/client/api";
 import type { RunSummary } from "@/lib/types";
 import { playCurtain } from "@/components/curtain/curtain-control";
+import { announceNavigation } from "@/components/motion/RouteProgress";
 import { EXTRA_PAGES, NAV_ITEMS } from "./nav-items";
 import { applyTheme, readTheme } from "./theme";
 import Overlay from "./Overlay";
@@ -41,7 +42,7 @@ export default function ShellOverlays() {
 
   useEffect(() => setMac(/Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)), []);
 
-  const go = useCallback((href: string) => router.push(href), [router]);
+  const go = useCallback((href: string) => { announceNavigation(); router.push(href); }, [router]);
 
   // Global keys: Cmd/Ctrl+K, ?, and g then a letter.
   useEffect(() => {
@@ -204,6 +205,7 @@ export default function ShellOverlays() {
                   key={c.id}
                   id={`palette-opt-${i}`}
                   data-idx={i}
+                  style={{ ["--i" as string]: i }}
                   role="option"
                   aria-selected={i === active}
                   className={`${styles.paletteOpt} ${i === active ? styles.paletteOptActive : ""}`}
@@ -240,7 +242,7 @@ export default function ShellOverlays() {
             <div><dt><kbd className="cc-kbd">?</kbd></dt><dd>This sheet</dd></div>
             <div><dt><kbd className="cc-kbd">Esc</kbd></dt><dd>Close a dialog, the menu or a popover</dd></div>
             {NAV_ITEMS.map((n) => (
-              <div key={n.href}><dt><kbd className="cc-kbd">g</kbd> then <kbd className="cc-kbd">{n.key}</kbd></dt><dd>Go to {n.label}</dd></div>
+              <div key={n.href} style={{ ["--i" as string]: 3 + NAV_ITEMS.indexOf(n) }}><dt><kbd className="cc-kbd">g</kbd> then <kbd className="cc-kbd">{n.key}</kbd></dt><dd>Go to {n.label}</dd></div>
             ))}
           </dl>
           <p className={styles.helpNote}>Shortcuts pause while you are typing in a field. On an event page the tabs answer to the arrow keys, Home and End.</p>

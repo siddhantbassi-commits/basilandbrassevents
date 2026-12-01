@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type {
-  FinalOutcome, GuestRecord, GuestState, Intent, Issue, MailMode, MessageKind, MessageRecord, Reading, RunSummary, RunView,
+  EventDetails, FinalOutcome, GuestRecord, GuestState, Intent, Issue, MailMode, MessageKind, MessageRecord, Reading, RunSummary, RunView,
 } from "../types";
 import { MIN_CONFIDENCE } from "../types";
 import { isSandboxAddress, isValidEmail, normaliseEmail } from "../addresses";
@@ -25,6 +25,11 @@ import { classifySendError, createSender } from "../mail/sender";
 import { MailNotConfiguredError, MailSendError, RecipientGuardError, type InboundMail } from "../mail/types";
 import { defaultDeps, type ServiceDeps } from "./deps";
 import { buildGuestEvents, toReal, toVirtual } from "./history";
+import { inviteFor, withAttachmentLine, withoutAttachmentLine } from "./invite";
+import type { MailAttachment } from "../mail/types";
+import { hasCalendarInvite } from "../engine/event-details";
+import { createRsvpApi, rsvpLinkFor, type RsvpCalendarResult, type RsvpStateResult, type RsvpSubmitResult } from "../rsvp/core";
+import { gatherAttention, type AttentionResult } from "../attention/gather";
 
 export type { ServiceDeps } from "./deps";
 
@@ -53,7 +58,7 @@ export type SubmitResult =
       hostNotified: boolean;
     };
 
-export interface ValidateReport { ok: boolean; errors: Issue[]; warnings: Issue[]; eventId?: string; guestCount?: number }
+export interface ValidateReport { ok: boolean; errors: Issue[]; warnings: Issue[]; eventId?: string; guestCount?: number; details?: EventDetails }
 
 export interface IngestInput {
   /** Find the guest by id... */
@@ -71,6 +76,11 @@ export interface IngestInput {
   /** Optional rate-limit key (hashed IP) for the replies endpoint. */
   clientKey?: string;
 }
+
+/** Event-night check-in (beyond the brief): sets how many people of one party are at the door. Sends no mail, ever. */
+export type CheckInResult =
+  | { ok: true; guestId: string; name: string; arrived: number; before: number; seats: number; changed: boolean; totalArrived: number; totalExpected: number }
+  | { ok: false; status: 404 | 409 | 422; code: "RUN_NOT_FOUND" | "GUEST_NOT_FOUND" | "NOT_CLOSED" | "NOT_ATTENDING" | "BAD_COUNT"; message: string };
 
 export type IngestResult =
   | { ok: true; matched: true; guestId: string; intent: string; late: boolean; duplicate: boolean }
@@ -251,13 +261,14 @@ export function createService(deps: ServiceDeps) {
   async function deliverClaimed(
     st: Store,
     m: StoredMessage,
-    c: { hostEmail: string; guestEmails: string[]; runMailMode: MailMode; replyTo?: string; audit: AuditInput[]; actor: AuditInput["actor"] },
+    c: { hostEmail: string; guestEmails: string[]; runMailMode: MailMode; replyTo?: string; attachments?: MailAttachment[]; audit: AuditInput[]; actor: AuditInput["actor"] },
   ): Promise<DeliverOutcome> {
     const auditBase = { runId: m.runId, guestId: m.guestId, actor: c.actor };
     try {
       const r = await sender(st).deliver(
         {
-          to: m.to, subject: m.subject, text: m.body, html: m.html, providerMessageId: m.providerMessageId ?? newMessageId(),
+          to: m.to, subject: m.subject, text: c.attachments ? withoutAttachmentLine(m.body) : m.body, html: m.html, providerMessageId: m.providerMessageId ?? newMessageId(),
+          ...(c.attachments ? { attachments: c.attachments } : {}),
           ...(c.replyTo ? { replyTo: c.replyTo, listUnsubscribe: `<mailto:${c.replyTo}?subject=STOP>` } : {}),
         },
         { hostEmail: c.hostEmail, guestEmails: c.guestEmails, runMailMode: c.runMailMode },
@@ -328,7 +339,9 @@ export function createService(deps: ServiceDeps) {
       const claimed = await st.claimMessage(m.id, deps.now(), CLAIM_TTL_MS);
       if (!claimed) return;
       const replyTo = guest && GUEST_MAIL_KINDS.has(m.kind) ? engine.makeReplyAddress(base, run.shortCode, guest.idx) : undefined;
-      const result = await deliverClaimed(st, claimed, { hostEmail: run.hostEmail, guestEmails, runMailMode: run.mailMode, ...(replyTo ? { replyTo } : {}), audit, actor: actorFor(o.source) });
+      // Only the CONFIRMED email carries the calendar invite (when the event has a date); everything else is exactly as before.
+      const invite = m.kind === "CONFIRMED" && guest ? inviteFor(run, guest.guestId, run.startedAt) : null;
+      const result = await deliverClaimed(st, claimed, { hostEmail: run.hostEmail, guestEmails, runMailMode: run.mailMode, ...(replyTo ? { replyTo } : {}), ...(invite ? { attachments: [invite] } : {}), audit, actor: actorFor(o.source) });
       if (result === "sent" || result === "sandboxed") out.sent += 1;
     };
 
@@ -384,7 +397,7 @@ export function createService(deps: ServiceDeps) {
   };
 
   /** Reads one stored reply (claims it first, so the tick and the API cannot both read it) and records the result. */
-  async function processInbound(st: Store, run: RunRecord, ctx: RunCtx, m: StoredMessage, actor: AuditInput["actor"]): Promise<Processed> {
+  async function processInbound(st: Store, run: RunRecord, ctx: RunCtx, m: StoredMessage, actor: AuditInput["actor"], preset?: Reading): Promise<Processed> {
     const claimed = await st.claimInbound(m.id, deps.now(), CLAIM_TTL_MS);
     if (!claimed || !claimed.guestId) return { kind: "skipped" };
     const guest = ctx.byId.get(claimed.guestId);
@@ -406,7 +419,7 @@ export function createService(deps: ServiceDeps) {
     const after = (await st.clarificationsSentBefore(run.runId, guest.guestId, at)) > 0;
     let reading: Reading;
     try {
-      reading = await safeRead(st, run, guest, text, after);
+      reading = preset ? sanitizeReading(preset) : await safeRead(st, run, guest, text, after); // preset: a web form answer, already structured
     } catch (e) {
       await st.unclaimInbound(claimed.id).catch(() => undefined);
       throw e;
@@ -476,6 +489,8 @@ export function createService(deps: ServiceDeps) {
       if (existing.has(`${s.guestId}|${s.kind}|${seq}`)) continue;
       const replyTo = engine.makeReplyAddress(mailbox(), run.shortCode, guest.idx);
       const rctx: GuestEmailContext = { run, guest: { guestId: guest.guestId, name: guest.name, email: guest.email, vip: guest.vip, idx: guest.idx }, seq: s.seq, replyTo };
+      const rsvpUrl = rsvpLinkFor(env(), run.runId, guest.guestId);
+      if (rsvpUrl) rctx.rsvpUrl = rsvpUrl; // the personal web-form link, only when APP_URL and a secret exist
       if (s.kind === "CLARIFY") {
         const info = await lastReplyInfo(st, run, s.guestId);
         if (info.excerpt) rctx.lastReplyExcerpt = info.excerpt;
@@ -549,7 +564,7 @@ export function createService(deps: ServiceDeps) {
         ...(row?.waitlistPosition ? { waitlistPosition: row.waitlistPosition } : {}),
       };
       const email = engine.renderGuestEmail(n.kind as GuestEmailKind, rctx);
-      noticeInputs.push({ runId: run.runId, guestId: n.guestId, kind: n.kind, seq: 0, to: guest.email, from: mailbox(), subject: email.subject, body: email.text, html: email.html, providerMessageId: newMessageId(), at: deps.now() });
+      noticeInputs.push({ runId: run.runId, guestId: n.guestId, kind: n.kind, seq: 0, to: guest.email, from: mailbox(), subject: email.subject, body: n.kind === "CONFIRMED" && hasCalendarInvite(run.details) ? withAttachmentLine(email.text) : email.text, html: email.html, providerMessageId: newMessageId(), at: deps.now() });
     }
     (await st.queueMessages(noticeInputs)).forEach((q, i) => {
       const n = noticeInputs[i] as QueueInput;
@@ -875,8 +890,10 @@ export function createService(deps: ServiceDeps) {
       outcome = engine.computeOutcome(run, ctx.records, states, vnow);
     }
     const { runId, shortCode, eventId, eventName, capacity, hostEmail, reminderGapMs, windowMs, startedAt, closesAt, mailMode, clockSpeed, phase, closedAt } = run;
+    // Event-night check-in: only a closed run can have people arrive, so only then is the (extra) query made.
+    const door = run.phase === "CLOSED" ? await st.listArrived(run.runId) : null;
     return {
-      run: { runId, shortCode, eventId, eventName, capacity, hostEmail, reminderGapMs, windowMs, startedAt, closesAt, mailMode, clockSpeed, phase, closedAt },
+      run: { runId, shortCode, eventId, eventName, capacity, hostEmail, reminderGapMs, windowMs, startedAt, closesAt, mailMode, clockSpeed, ...(run.details ? { details: run.details } : {}), phase, closedAt },
       now: vnow,
       outcome,
       final: run.phase === "CLOSED" && run.outcome ? run.outcome : null,
@@ -884,7 +901,9 @@ export function createService(deps: ServiceDeps) {
       counts: {
         guests: ctx.guests.length, emailsSent: counts.emailsSent, remindersSent: counts.remindersSent, clarificationsSent: counts.clarificationsSent,
         repliesReceived: counts.repliesReceived, bounced: counts.bounced, unmatchedReplies: counts.unmatchedReplies,
+        ...(door ? { arrivedPeople: door.total } : {}),
       },
+      ...(door ? { arrived: door.arrived } : {}),
       nextDueAt: nextDue(run, states, vnow),
       open: run.phase === "OPEN",
     };
@@ -976,7 +995,7 @@ export function createService(deps: ServiceDeps) {
       const run = await st.createRun({
         eventId: ev.eventId, eventName: ev.eventName, capacity: ev.venueCapacity, hostEmail: ev.hostEmail,
         reminderGapMinutes: ev.reminderGapMinutes, rsvpWindowMinutes: ev.rsvpWindowMinutes, startedAt,
-        closesAt: startedAt + ev.rsvpWindowMinutes * 60_000, mailMode, clockSpeed: speed, source: input.source,
+        closesAt: startedAt + ev.rsvpWindowMinutes * 60_000, mailMode, clockSpeed: speed, source: input.source, ...(ev.details ? { details: ev.details } : {}),
         ...(input.clientKey ? { clientKey: input.clientKey } : {}), warnings, guests: roster.guests,
       });
       await st.audit({
@@ -1004,7 +1023,7 @@ export function createService(deps: ServiceDeps) {
     }
     const v = await engine.parseAndValidateRoster(bytes);
     if (!v.ok) return { ok: false, errors: v.errors, warnings: v.warnings, ...(v.eventId ? { eventId: v.eventId } : {}) };
-    return { ok: true, errors: [], warnings: v.warnings, eventId: v.roster.event.eventId, guestCount: v.roster.guests.length };
+    return { ok: true, errors: [], warnings: v.warnings, eventId: v.roster.event.eventId, guestCount: v.roster.guests.length, ...(v.roster.event.details ? { details: v.roster.event.details } : {}) };
   }
 
   async function getRunView(runId: string, opts: { tick?: boolean } = {}): Promise<RunView | null> {
@@ -1053,11 +1072,11 @@ export function createService(deps: ServiceDeps) {
     return run.phase === "CLOSED" && run.outcome ? { closed: true, final: run.outcome } : { closed: false };
   }
 
-  async function getMessages(runId: string, f: { direction?: "OUT" | "IN"; guestId?: string } = {}): Promise<MessageRecord[] | null> {
+  async function getMessages(runId: string, f: { direction?: "OUT" | "IN"; guestId?: string; html?: boolean } = {}): Promise<MessageRecord[] | null> {
     if (!isUuid(runId)) return null;
     const st = await store();
     if (!(await st.getRun(runId))) return null;
-    return (await st.listMessages(runId, f)).map(toMessageRecord);
+    return (await st.listMessages(runId, f)).map((m) => toMessageRecord(m, f.html === true));
   }
 
   async function ingestReply(runId: string, i: IngestInput): Promise<IngestResult> {
@@ -1233,6 +1252,38 @@ export function createService(deps: ServiceDeps) {
     return ok ? { ok: true, message: `${guest.name} is now counted with ${seats} seat${seats === 1 ? "" : "s"}.` } : { ok: false, message: "The RSVP window just closed: the count can no longer be changed." };
   }
 
+  /**
+   * Event-night check-in. Sets the ABSOLUTE number of people of a party who have arrived (0 up to the seats the party holds),
+   * only for a guest whose final status is ATTENDING and only once the run is CLOSED. Idempotent (an unchanged count writes
+   * nothing), recorded in the audit log (actor "host", action CHECKIN) and safe under concurrent taps (last write wins, never
+   * beyond the seats or below zero). It never touches seating, the Final headcount, a limit or the mail queue.
+   * A database outage throws DbUnavailableError, like every other read and write.
+   */
+  async function checkIn(runId: string, guestId: string, arrived: number | "all", opts: { reason?: string } = {}): Promise<CheckInResult> {
+    const fail = (status: 404 | 409 | 422, code: Extract<CheckInResult, { ok: false }>["code"], message: string): CheckInResult => ({ ok: false, status, code, message });
+    if (!isUuid(runId)) return fail(404, "RUN_NOT_FOUND", "No such event.");
+    const gid = typeof guestId === "string" ? guestId.trim() : "";
+    if (gid === "") return fail(404, "GUEST_NOT_FOUND", "Say which guest arrived (guest_id).");
+    if (arrived !== "all" && (typeof arrived !== "number" || !Number.isInteger(arrived) || arrived < 0 || arrived > 1000)) {
+      return fail(422, "BAD_COUNT", "arrived must be a whole number, 0 or more.");
+    }
+    const st = await store();
+    const r = await st.setArrived(runId, gid, arrived, { atMs: deps.now(), reason: opts.reason });
+    if (r.ok) return { ok: true, guestId: r.guestId, name: r.name, arrived: r.after, before: r.before, seats: r.seats, changed: r.changed, totalArrived: r.totalArrived, totalExpected: r.totalExpected };
+    switch (r.code) {
+      case "RUN_NOT_FOUND": return fail(404, "RUN_NOT_FOUND", "No such event.");
+      case "GUEST_NOT_FOUND": return fail(404, "GUEST_NOT_FOUND", `This event has no guest "${clip(gid, 40)}".`);
+      case "NOT_CLOSED":
+        return fail(409, "NOT_CLOSED", r.phase === "CANCELLED"
+          ? "This event was cancelled, so there is nothing to check guests in to."
+          : "Check-in opens once the RSVP window has closed and the final headcount is set. This event is still " + (r.phase === "CLOSING" ? "closing" : "open") + ".");
+      case "NOT_ATTENDING":
+        return fail(409, "NOT_ATTENDING", `${clip(r.name ?? gid, 60)} is not attending (${(r.status ?? "not on the final list").toLowerCase().replace("_", " ")}), so cannot be checked in.`);
+      case "BAD_COUNT":
+        return fail(422, "BAD_COUNT", `arrived must be a whole number from 0 to ${r.seats ?? 0} (${clip(r.name ?? gid, 60)} holds ${r.seats ?? 0} ${r.seats === 1 ? "seat" : "seats"}).`);
+    }
+  }
+
   async function tick(runId?: string): Promise<TickSummary> {
     return tickImpl(runId, "cron", 45_000);
   }
@@ -1263,10 +1314,42 @@ export function createService(deps: ServiceDeps) {
   /** Mail that matched no run, and roster-problem notices (extension). */
   async function listUnmatchedMail(limit = 100): Promise<MessageRecord[]> {
     const st = await store();
-    return (await st.listOrphanMessages(limit)).map(toMessageRecord);
+    return (await st.listOrphanMessages(limit)).map((m) => toMessageRecord(m));
   }
 
-  return { submitRoster, validateOnly, getRunView, listRuns, getFinal, getMessages, ingestReply, closeRunNow, cancelRun, hostOverride, tick, health, getAudit, listUnmatchedMail };
+  /** The "Needs you" inbox (extension, read only): ranked things a person should act on, across recent events. Never sends anything. */
+  async function getAttention(opts: { tick?: boolean; limit?: number } = {}): Promise<AttentionResult> {
+    const st = await store();
+    const slim = (m: StoredMessage) => ({ id: m.id, runId: m.runId, guestId: m.guestId, direction: m.direction, kind: m.kind, status: m.status, at: m.at, ...(m.error ? { error: m.error } : {}) });
+    return gatherAttention(
+      {
+        now: () => deps.now(),
+        listRuns: async (limit) => (await st.listRuns(limit)).map((r) => ({ runId: r.runId, phase: r.phase })),
+        buildView: async (runId) => {
+          const run = await st.getRun(runId);
+          return run ? buildView(st, run) : null;
+        },
+        outboundTrouble: async (ids) => (await st.listOutboundTrouble(ids)).map(slim),
+        unmatched: async () => (await st.listOrphanMessages(100)).filter((m) => m.direction === "IN").map(slim),
+        ...(opts.tick !== false ? { tick: () => lazyTick(undefined) } : {}),
+      },
+      { limit: opts.limit },
+    );
+  }
+
+  // Guest RSVP link (beyond the brief): the logic lives in src/lib/rsvp/core.ts and feeds the same processInbound as an email reply.
+  const rsvp = createRsvpApi({
+    now: () => deps.now(), env, store, tickAfter: deps.tickAfterIngest !== false,
+    guestsOf: async (st, runId) => (await ctxOf(st, runId)).guests,
+    processInbound: async (st, run, guests, m, preset) => {
+      const ctx: RunCtx = { guests, byId: new Map(guests.map((g) => [g.guestId, g])), records: guests.map((g) => ({ guestId: g.guestId, name: g.name, email: g.email, vip: g.vip, idx: g.idx })) };
+      return processInbound(st, run, ctx, m, "api", preset);
+    },
+    lazyTick: (runId) => lazyTick(runId),
+    replyAddress: (run, guest) => engine.makeReplyAddress(mailbox(), run.shortCode, guest.idx),
+  });
+
+  return { submitRoster, validateOnly, getRunView, listRuns, getFinal, getMessages, ingestReply, closeRunNow, cancelRun, hostOverride, checkIn, tick, health, getAudit, listUnmatchedMail, getAttention, getRsvpState: rsvp.getState, submitRsvp: rsvp.submit, getRsvpCalendar: rsvp.getCalendar };
 }
 
 export type Service = ReturnType<typeof createService>;
@@ -1287,17 +1370,28 @@ export async function getRunView(runId: string, opts?: { tick?: boolean }): Prom
 export async function listRuns(opts?: { limit?: number; tick?: boolean }): Promise<RunSummary[]> { return svc().listRuns(opts); }
 /** null when the run does not exist; { closed:false } while open; the frozen FinalOutcome once closed. */
 export async function getFinal(runId: string, opts?: { tick?: boolean }): Promise<null | { closed: false } | { closed: true; final: FinalOutcome }> { return svc().getFinal(runId, opts); }
-export async function getMessages(runId: string, f?: { direction?: "OUT" | "IN"; guestId?: string }): Promise<MessageRecord[] | null> { return svc().getMessages(runId, f); }
+export async function getMessages(runId: string, f?: { direction?: "OUT" | "IN"; guestId?: string; html?: boolean }): Promise<MessageRecord[] | null> { return svc().getMessages(runId, f); }
 export async function ingestReply(runId: string, i: IngestInput): Promise<IngestResult> { return svc().ingestReply(runId, i); }
 export async function closeRunNow(runId: string): Promise<{ ok: boolean; message?: string }> { return svc().closeRunNow(runId); }
 export async function cancelRun(runId: string): Promise<{ ok: boolean; message?: string }> { return svc().cancelRun(runId); }
 /** Host's call on a silent VIP (or anyone): count them with `seats` seats. Before close only. Recorded in the audit. */
 export async function hostOverride(runId: string, guestId: string, seats: number, reason: string): Promise<{ ok: boolean; message?: string }> { return svc().hostOverride(runId, guestId, seats, reason); }
+/** Event-night check-in: set how many people of a party are at the door ("all" = every seat). Closed runs, attending guests only. No mail. */
+export async function checkIn(runId: string, guestId: string, arrived: number | "all", opts?: { reason?: string }): Promise<CheckInResult> { return svc().checkIn(runId, guestId, arrived, opts); }
 /** Process one run (by id) or all open runs: poll the inbox, read replies, send what is due, close what is due. */
 export async function tick(runId?: string): Promise<TickSummary> { return svc().tick(runId); }
 export async function health(): Promise<HealthReport> { return svc().health(); }
 /** Extensions: the decision log, and mail that matched no run. */
 export async function getAudit(runId: string, limit?: number): Promise<AuditRecord[] | null> { return svc().getAudit(runId, limit); }
 export async function listUnmatchedMail(limit?: number): Promise<MessageRecord[]> { return svc().listUnmatchedMail(limit); }
+/** The "Needs you" inbox: what a person should act on, ranked by urgency (read only). */
+export async function getAttention(opts?: { tick?: boolean; limit?: number }): Promise<AttentionResult> { return svc().getAttention(opts); }
+export type { AttentionResult };
+/** Guest RSVP link: what one guest's page shows (nothing about anyone else), and taking their answer through the same path as an email reply. */
+export async function getRsvpState(token: string): Promise<RsvpStateResult> { return svc().getRsvpState(token); }
+export async function submitRsvp(token: string, form: unknown, opts?: { clientKey?: string }): Promise<RsvpSubmitResult> { return svc().submitRsvp(token, form, opts); }
+/** The guest's calendar file (.ics). Only for an event that has a date. */
+export async function getRsvpCalendar(token: string): Promise<RsvpCalendarResult> { return svc().getRsvpCalendar(token); }
+export type { RsvpStateResult, RsvpSubmitResult };
 
 export { DbUnavailableError, isDbUnavailable };

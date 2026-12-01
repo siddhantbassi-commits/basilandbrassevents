@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import styles from "./shell.module.css";
 
@@ -27,7 +27,22 @@ export default function Overlay({
   wide?: boolean;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  // Closing is a short fade-and-sink (160ms) before the node leaves; the dialog is already inert and focus already returned.
+  const [closing, setClosing] = useState(false);
+  const wasOpen = useRef(false);
   const closeRef = useRef(onClose);
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+      setClosing(false);
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    setClosing(true);
+    const t = setTimeout(() => setClosing(false), 170);
+    return () => clearTimeout(t);
+  }, [open]);
   useEffect(() => {
     closeRef.current = onClose;
   }, [onClose]);
@@ -74,9 +89,9 @@ export default function Overlay({
     };
   }, [open, initialFocus]);
 
-  if (!open || typeof document === "undefined") return null;
+  if ((!open && !closing) || typeof document === "undefined") return null;
   return createPortal(
-    <div className={`${styles.overlay} ${styles[`overlay_${side}`]}`} data-testid="overlay">
+    <div className={`${styles.overlay} ${styles[`overlay_${side}`]}`} data-testid="overlay" data-state={open ? "open" : "closing"} inert={!open}>
       <div className={styles.backdrop} onClick={() => closeRef.current()} aria-hidden="true" />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} className={`${styles.panel} ${wide ? styles.panelWide : ""}`}>
         {children}

@@ -85,7 +85,7 @@ export async function validateRoster(req: Request): Promise<Response> {
   if (!intake.ok) return errorResponse(intake.status, intake.message, { errors: intake.errors, hostNotified: false });
   const report = await service.validateOnly(intake.bytes);
   if (report.ok) {
-    return jsonResponse({ ok: true, valid: true, eventId: report.eventId, guestCount: report.guestCount, errors: [], warnings: report.warnings });
+    return jsonResponse({ ok: true, valid: true, eventId: report.eventId, guestCount: report.guestCount, errors: [], warnings: report.warnings, ...(report.details ? { details: report.details } : {}) });
   }
   const errors = report.errors.length > 0 ? report.errors : [{ severity: "error" as const, code: "INVALID_ROSTER", message: "The roster could not be validated." }];
   const first = errors[0];
@@ -162,7 +162,7 @@ export async function getEventMessages(req: Request, id: string): Promise<Respon
   if (dirRaw && dirRaw !== "OUT" && dirRaw !== "IN") return errorResponse(400, "direction must be OUT or IN.");
   const guestId = q.get("guest_id") ?? q.get("guestId") ?? undefined;
   const messages = await guarded(() =>
-    service.getMessages(runId, { direction: dirRaw as "OUT" | "IN" | undefined, guestId: guestId?.trim() || undefined }),
+    service.getMessages(runId, { direction: dirRaw as "OUT" | "IN" | undefined, guestId: guestId?.trim() || undefined, html: q.get("html") === "1" }),
   );
   if (!messages) return notFound();
   return jsonResponse({ ok: true, runId, count: messages.length, messages });

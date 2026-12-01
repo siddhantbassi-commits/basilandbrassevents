@@ -26,6 +26,23 @@ export interface Issue {
   message: string;
 }
 
+/**
+ * Optional "when and where" for an event (extra Event sheet columns, beyond the brief). Every field is optional; the whole
+ * object is absent when the sheet has none. Times are India time (Asia/Kolkata). Text fields are one clean line each.
+ */
+export interface EventDetails {
+  /** Start, epoch ms. For a date-only event this is midnight IST at the start of that day. */
+  startMs?: number;
+  /** True when the sheet gave a date with no time of day (an all-day calendar entry). */
+  dateOnly?: boolean;
+  /** Minutes, 15 to 1440. Absent means the default of 180. */
+  durationMinutes?: number;
+  venueName?: string;
+  venueAddress?: string;
+  dressCode?: string;
+  notes?: string;
+}
+
 export interface EventSettings {
   eventId: string;
   eventName: string;
@@ -33,6 +50,8 @@ export interface EventSettings {
   hostEmail: string;
   reminderGapMinutes: number;
   rsvpWindowMinutes: number;
+  /** Optional when and where from the Event sheet. */
+  details?: EventDetails;
 }
 
 export interface RosterGuest {
@@ -110,6 +129,8 @@ export interface RunConfig {
   mailMode: MailMode;
   /** 1 normally. Demo clock only (sandbox runs): virtual time runs this many times faster. */
   clockSpeed: number;
+  /** Optional when and where (from the Event sheet). Absent when the sheet gave none. */
+  details?: EventDetails;
 }
 
 export interface GuestRecord extends RosterGuest {
@@ -246,6 +267,8 @@ export type MessageKind =
 export type MessageStatus = "queued" | "sent" | "sandboxed" | "failed" | "received" | "ignored";
 
 export interface MessageRecord {
+  /** The styled HTML version of an outbound email. Only present when asked for (API `?html=1`), never by default. */
+  html?: string;
   id: string;
   runId: string;
   guestId: string | null;
@@ -279,7 +302,11 @@ export interface RunView {
     repliesReceived: number;
     bounced: number;
     unmatchedReplies: number;
+    /** Event-night check-in: people through the door so far (sum of `arrived`). Present once the run is CLOSED. */
+    arrivedPeople?: number;
   };
+  /** Event-night check-in: guestId to people of that party who have arrived. Only guests with arrived > 0. Present once the run is CLOSED. */
+  arrived?: Record<string, number>;
   /** Next time something is due (reminder or close), epoch ms, or null. */
   nextDueAt: number | null;
   /** True while the final email has not been sent yet and the run is OPEN. */

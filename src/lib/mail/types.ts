@@ -13,7 +13,11 @@ export interface OutboundMail {
   html?: string;
   /** Value of the List-Unsubscribe header, e.g. "<mailto:basilbrass+k3f9ab-12@gmail.com?subject=STOP>". */
   listUnsubscribe?: string;
+  /** Files to attach (the calendar invite). `content` is text; `contentType` e.g. "text/calendar; charset=utf-8; method=PUBLISH". */
+  attachments?: MailAttachment[];
 }
+
+export interface MailAttachment { filename: string; contentType: string; content: string }
 
 export interface MailTransport {
   /** False when SMTP credentials are missing: live sends then fail visibly instead of pretending. */

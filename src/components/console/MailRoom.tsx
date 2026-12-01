@@ -1,11 +1,15 @@
 "use client";
 import "./console.css";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Bot, Mailbox, RefreshCw, Send } from "lucide-react";
 import type { MessageKind, MessageRecord, RunView } from "@/lib/types";
 import { fetchMessages, sendReply } from "@/lib/client/api";
 import { MailItem } from "./mailbits";
-import { Chip, Notice, Spinner, useAnnouncer, useInterval } from "./ui";
+import { Chip, Notice, useAnnouncer, useInterval } from "./ui";
+import Segmented from "@/components/motion/Segmented";
+import { SkeletonRows } from "@/components/motion/Skeleton";
+import { useFreshIds } from "@/components/motion/useFresh";
+import { useMailFlight } from "@/components/diagrams/MailFlight";
 import { fetchReadings, INTENT_WORDS, type ReadingRecord } from "./readings";
 import { KIND_LABEL, istStamp, safeName, sortMessagesByTime, toRunTime } from "./fmt";
 import { dietaryWords } from "./tablePlan";
@@ -48,9 +52,12 @@ export default function MailRoom({ view, runId, onChanged }: { view: RunView; ru
   const [sending, setSending] = useState(false);
   const [lastRead, setLastRead] = useState<{ guest: string; intent: string; matched: boolean; reason?: string; reading: ReadingRecord | null } | null>(null);
   const { announce, region } = useAnnouncer();
+  const { fly, layer } = useMailFlight();
+  const sendBtn = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
-    const r = await fetchMessages(runId);
+    const r = await fetchMessages(runId, { html: true });
     if (r.ok) { setMsgs(r.messages); setError(null); } else setError(r.message);
   }, [runId]);
   useEffect(() => { void load(); }, [load, view.counts.emailsSent, view.counts.repliesReceived, view.run.phase]);
@@ -62,6 +69,8 @@ export default function MailRoom({ view, runId, onChanged }: { view: RunView; ru
 
   const ordered = useMemo(() => sortMessagesByTime(msgs ?? []).reverse(), [msgs]);
   const shown = useMemo(() => filterMessages(ordered, { box, kind, q }), [ordered, box, kind, q]);
+  const ids = useMemo(() => (msgs ? msgs.map((m) => m.id) : null), [msgs]);
+  const fresh = useFreshIds(ids);
   const kinds = useMemo(() => [...new Set((msgs ?? []).map((m) => m.kind))] as MessageKind[], [msgs]);
   const counts = useMemo(() => ({
     out: (msgs ?? []).filter((m) => m.direction === "OUT").length,
@@ -80,6 +89,7 @@ export default function MailRoom({ view, runId, onChanged }: { view: RunView; ru
     const intent = typeof r.intent === "string" ? r.intent : "";
     announce("ok", matched ? `Reply from ${safeName(nameOf.get(guestId) ?? guestId)} delivered.` : `Reply stored but not counted (${String(r.reason ?? "unmatched").toLowerCase().replace(/_/g, " ")}).`);
     setText("");
+    fly(sendBtn.current, listRef.current);
     onChanged?.();
     await load();
     let reading: ReadingRecord | null = null;
@@ -94,22 +104,24 @@ export default function MailRoom({ view, runId, onChanged }: { view: RunView; ru
   };
 
   const closed = view.run.phase !== "OPEN";
-  const toggle = (b: Box, label: string, n?: number) => (
-    <button key={b} type="button" className={`cx-btn cx-btn--sm ${box === b ? "" : "cx-btn--ghost"}`} aria-pressed={box === b} onClick={() => setBox(b)}>
-      {label}{n !== undefined ? ` (${n})` : ""}
-    </button>
-  );
 
   return (
     <div id="mail-room" className="cx-mailgrid">
       <section aria-labelledby={`${uid}-mail`} style={{ minWidth: 0 }}>
         <h3 id={`${uid}-mail`}><Mailbox size={22} aria-hidden="true" style={{ verticalAlign: "-4px" }} /> Every email, word for word</h3>
         {view.run.mailMode === "sandbox" ? <Notice tone="info"><p>Sandbox run: nothing here left the building. This room is the only place this mail lands.</p></Notice> : null}
-        <div className="cx-row" style={{ margin: "var(--s3) 0" }} role="group" aria-label="Which mail">
-          {toggle("ALL", "All", (msgs ?? []).length)}
-          {toggle("OUT", "Outbox", counts.out)}
-          {toggle("IN", "Inbox", counts.in)}
-          {toggle("ODD", "Unmatched or ignored", counts.odd)}
+        <div className="cx-row" style={{ margin: "var(--s3) 0" }}>
+          <Segmented<Box>
+            label="Which mail"
+            value={box}
+            onChange={setBox}
+            options={[
+              { value: "ALL", label: `All (${(msgs ?? []).length})` },
+              { value: "OUT", label: `Outbox (${counts.out})` },
+              { value: "IN", label: `Inbox (${counts.in})` },
+              { value: "ODD", label: `Unmatched or ignored (${counts.odd})` },
+            ]}
+          />
           <button type="button" className="cx-btn cx-btn--link" onClick={() => void load()}><RefreshCw size={14} aria-hidden="true" /> Refresh</button>
         </div>
         <div className="cx-toolbar">
@@ -125,15 +137,15 @@ export default function MailRoom({ view, runId, onChanged }: { view: RunView; ru
             </select>
           </div>
         </div>
-        {msgs === null && !error ? <Spinner label="Opening the mail room" /> : null}
+        {msgs === null && !error ? <SkeletonRows n={4} label="Opening the mail room" /> : null}
         {error ? <Notice tone="error" role="alert">{error}</Notice> : null}
         <p className="cx-small cx-muted" role="status" aria-live="polite">{msgs ? `${shown.length} of ${msgs.length} messages, newest first.` : ""}</p>
-        <div className="cx-mail">
-          {shown.map((m) => (
-            <MailItem key={m.id} m={m} time={istStamp(toRunTime(view.run, m.at))} who={m.guestId ? safeName(nameOf.get(m.guestId) ?? m.guestId) : undefined} />
+        <div className="cx-mail" ref={listRef}>
+          {shown.map((m, i) => (
+            <MailItem key={m.id} index={i} fresh={fresh.has(m.id)} m={m} time={istStamp(toRunTime(view.run, m.at))} who={m.guestId ? safeName(nameOf.get(m.guestId) ?? m.guestId) : undefined} />
           ))}
         </div>
-        {msgs && shown.length === 0 ? <div className="cx-empty"><p>No mail matches.</p></div> : null}
+        {msgs && shown.length === 0 ? <div className="cx-empty cc-swap"><p>No mail matches.</p></div> : null}
       </section>
 
       <aside className="cx-panel cx-mailsim" aria-labelledby={`${uid}-sim`} style={{ minWidth: 0 }}>
@@ -157,7 +169,7 @@ export default function MailRoom({ view, runId, onChanged }: { view: RunView; ru
               <button key={i} type="button" className="cx-btn cx-btn--ghost cx-btn--sm" onClick={() => setText(ex)} title={ex}>Example {i + 1}</button>
             ))}
           </div>
-          <button type="submit" className="cx-btn cx-btn--gold" disabled={sending || !text.trim() || !guestId}>
+          <button ref={sendBtn} type="submit" className="cx-btn cx-btn--gold" disabled={sending || !text.trim() || !guestId}>
             <Send size={18} aria-hidden="true" /> {sending ? "Sending..." : "Send reply"}
           </button>
         </form>
@@ -184,6 +196,7 @@ export default function MailRoom({ view, runId, onChanged }: { view: RunView; ru
           </div>
         ) : null}
       </aside>
+    {layer}
     </div>
   );
 }

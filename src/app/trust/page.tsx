@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "@/components/console/console.css";
 import TrustChecks from "@/components/console/TrustChecks";
+import PageHead from "@/components/console/PageHead";
+import { Reveal, Stagger } from "@/components/motion/Reveal";
 
 export const metadata: Metadata = { title: { absolute: "Trust | Basil & Brass Events" }, description: "What is guaranteed, where each guarantee is enforced, what is not claimed, and live checks against this server." };
 
@@ -26,24 +28,22 @@ const NOT: string[] = [
 export default function TrustPage() {
   return (
     <div className="cx-page">
-      <p className="cx-eyebrow">Proof, not promises</p>
-      <h1>Trust</h1>
-      <p className="cx-lede">A public page that checks itself. The panels below ask this server, right now, how it is and how it treats strangers. Whatever comes back is shown as it is.</p>
+      <PageHead eyebrow="Proof, not promises" title="Trust">A public page that checks itself. The panels below ask this server, right now, how it is and how it treats strangers. Whatever comes back is shown as it is.</PageHead>
       <TrustChecks />
 
-      <h2>What is guaranteed, and where</h2>
-      <p className="cx-lede">A rule that lives only in code can be broken by a bug in code. The important ones live in the database as well.</p>
-      <div className="cx-tablewrap">
+      <Reveal><h2>What is guaranteed, and where</h2>
+      <p className="cx-lede">A rule that lives only in code can be broken by a bug in code. The important ones live in the database as well.</p></Reveal>
+      <Reveal className="cx-tablewrap">
         <table className="cx-table">
           <caption className="sr-only">Guarantees and where each is enforced</caption>
           <thead><tr><th scope="col">Guarantee</th><th scope="col">Enforced in</th><th scope="col">How</th></tr></thead>
           <tbody>{GUARANTEES.map((r) => <tr key={r.g}><th scope="row" style={{ whiteSpace: "nowrap", textAlign: "left" }}>{r.g}</th><td>{r.where}</td><td>{r.how}</td></tr>)}</tbody>
         </table>
-      </div>
+      </Reveal>
       <p className="cx-small cx-muted">These rules have automated tests in the project (the engine properties, the database rules and the end-to-end API runs). This page does not display test results it cannot verify from here.</p>
 
-      <h2>What is not claimed</h2>
-      <ul className="cx-prose">{NOT.map((n) => <li key={n.slice(0, 24)} style={{ marginBottom: 8 }}>{n}</li>)}</ul>
+      <Reveal><h2>What is not claimed</h2></Reveal>
+      <Stagger as="ul" className="cx-prose">{NOT.map((n) => <li key={n.slice(0, 24)} style={{ marginBottom: 8 }}>{n}</li>)}</Stagger>
     </div>
   );
 }

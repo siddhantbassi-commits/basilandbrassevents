@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "@/components/console/console.css";
+import PageHead from "@/components/console/PageHead";
+import { Reveal, Stagger } from "@/components/motion/Reveal";
+import { RsvpWindowDiagram } from "@/components/diagrams";
 
 export const metadata: Metadata = { title: { absolute: "Help | Basil & Brass Events" }, description: "Plain answers: uploading a roster, what guests receive, how seats are decided, and what to do when something looks wrong." };
 
@@ -21,17 +24,25 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
 
 export default function HelpPage() {
   return (
-    <div className="cx-page cx-page--narrow">
-      <p className="cx-eyebrow">Front of house</p>
-      <h1>Help</h1>
-      <p className="cx-lede">Short, honest answers. If yours is missing, the <Link href="/ask">Ask page</Link> can look at your own events and answer questions about them.</p>
-      <div className="cx-mail">
+    <div className="cx-page">
+      <PageHead eyebrow="Front of house" title="Help">Short, honest answers. If yours is missing, the <Link href="/ask">Ask page</Link> can look at your own events and answer questions about them.</PageHead>
+      <div className="cx-helpgrid">
+      <Reveal className="cx-helpgrid__diagram">
+        <h2 style={{ marginTop: 0 }}>When do guests hear from us?</h2>
+        <p className="cx-lede">One sweep of the clock is the whole RSVP window. Press Play to see the first email, the two reminders, and the close.</p>
+        <RsvpWindowDiagram />
+      </Reveal>
+      <div className="cx-helpgrid__faq">
+      <Reveal><h2 className="cx-helpgrid__h">Questions and answers</h2></Reveal>
+      <Stagger className="cx-mail">
         {FAQ.map((f) => (
           <details key={f.q} className="cx-mailitem">
             <summary><span className="cx-mailitem__subject">{f.q}</span></summary>
             <div className="cx-prose" style={{ padding: "var(--s4)", borderTop: "1px dashed var(--line)" }}><p style={{ margin: 0 }}>{f.a}</p></div>
           </details>
         ))}
+      </Stagger>
+      </div>
       </div>
     </div>
   );

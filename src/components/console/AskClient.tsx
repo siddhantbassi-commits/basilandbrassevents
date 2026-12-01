@@ -58,14 +58,14 @@ export default function AskClient() {
 
       <div aria-live="polite" style={{ marginTop: "var(--s5)" }}>
         {turns.map((t) => (
-          <article key={t.id} className="cx-panel" style={{ marginBottom: "var(--s4)" }} aria-label={`Question: ${t.q}`}>
+          <article key={t.id} className="cx-panel cc-enter" style={{ marginBottom: "var(--s4)" }} aria-label={`Question: ${t.q}`}>
             <p className="cx-label" style={{ margin: "0 0 var(--s2)" }}><MessageCircleQuestion size={14} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> You asked</p>
             <p style={{ margin: "0 0 var(--s4)", fontWeight: 600, overflowWrap: "anywhere" }}>{t.q}</p>
             {t.state === "waiting" ? <Spinner label="Looking through your events" /> : null}
             {t.state === "error" ? <Notice tone="error" role="alert">{t.message}</Notice> : null}
             {t.state === "resting" ? <Notice tone="warn" title="Ask is resting"><p>{t.message}</p></Notice> : null}
             {t.state === "done" ? (
-              <div className="cx-split">
+              <div className="cx-split cc-swap">
                 <div>
                   <p className="cx-label" style={{ margin: "0 0 var(--s2)" }}>Answer</p>
                   <p style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: "1.05rem" }}>{t.answer}</p>
@@ -91,7 +91,7 @@ export default function AskClient() {
             ) : null}
           </article>
         ))}
-        {turns.length === 0 ? <div className="cx-empty"><Moon size={28} aria-hidden="true" style={{ color: "var(--brass-bright)" }} /><p className="cx-muted" style={{ margin: "var(--s3) auto 0", maxWidth: "46ch" }}>Nothing asked yet. Try one of the suggestions above.</p></div> : null}
+        {turns.length === 0 ? <div className="cx-empty cc-fade"><Moon size={28} aria-hidden="true" style={{ color: "var(--brass-bright)" }} /><p className="cx-muted" style={{ margin: "var(--s3) auto 0", maxWidth: "46ch" }}>Nothing asked yet. Try one of the suggestions above.</p></div> : null}
       </div>
     </div>
   );

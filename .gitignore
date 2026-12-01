@@ -13,3 +13,7 @@ playwright-report
 .tmp
 .env*
 .next-*
+docs/demo/*.webm
+docs/demo/*.mp4
+docs/demo/_*
+test-results-*

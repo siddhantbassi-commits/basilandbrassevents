@@ -28,6 +28,6 @@ export default defineConfig({
         url: `http://localhost:${port}/api/health`,
         reuseExistingServer: true,
         timeout: 120_000,
-        env: { DATABASE_URL: "", ALLOW_EPHEMERAL_DB: "1", MAIL_MODE: "sandbox" },
+        env: { DATABASE_URL: "", ALLOW_EPHEMERAL_DB: "1", MAIL_MODE: "sandbox", APP_URL: `http://localhost:${port}`, RSVP_SECRET: "e2e-rsvp-secret" },
       },
 });
