@@ -654,7 +654,7 @@ export function createService(deps: ServiceDeps) {
 
   async function matchInbound(st: Store, mail: InboundMail, auto: "AUTO_REPLY" | "BOUNCE" | null): Promise<Match | null> {
     // 1. the reply token in To / Delivered-To / subject
-    const hay = [...mail.to, ...mail.cc, ...mail.deliveredTo, mail.headers["to"] ?? "", mail.headers["delivered-to"] ?? "", mail.headers["x-original-to"] ?? "", mail.subject];
+    const hay = [...mail.to, ...mail.cc, ...mail.deliveredTo, mail.headers["to"] ?? "", mail.headers["delivered-to"] ?? "", mail.headers["x-original-to"] ?? "", mail.subject, mail.text];
     for (const h of hay) {
       if (!h) continue;
       let token: { shortCode: string; guestIdx: number } | null = null;
@@ -697,10 +697,19 @@ export function createService(deps: ServiceDeps) {
         if (run && g) return { runId: run.runId, guestId: g.guestId };
       }
     }
-    // 3. the sender's address among open runs (only when it is unambiguous: never guess)
+    // 3. the sender's address among open runs. When the same address sits in several open events (a guest list that was reused),
+    // a reply is most likely about the event named in its subject, else the newest one: a reply must never be lost.
     if (mail.from && auto !== "BOUNCE") {
       const found = await st.findOpenGuestsByEmail(mail.from);
       if (found.length === 1) return found[0] as Match;
+      if (found.length > 1) {
+        const withRun = await Promise.all(found.map(async (f) => ({ f, run: await st.getRun(f.runId) })));
+        const subject = mail.subject.toLowerCase();
+        const named = withRun.filter((x) => x.run && subject.includes(`[${x.run.eventId.toLowerCase()}]`));
+        const pool = (named.length > 0 ? named : withRun).filter((x) => x.run);
+        pool.sort((a, b) => (b.run?.startedAt ?? 0) - (a.run?.startedAt ?? 0));
+        if (pool[0]) return pool[0].f as Match;
+      }
     }
     return null;
   }

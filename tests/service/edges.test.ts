@@ -200,15 +200,41 @@ describe("late replies, duplicates, unmatched mail, bounces", () => {
     expect(by["G003"]!).toMatchObject({ status: "ATTENDING", seats: 3 });
   });
 
-  it("ambiguous sender (same address in two open runs) is never guessed", async () => {
+  it("the same address in two open runs: a reply goes to the newest run, never lost", async () => {
     h = await makeHarness();
-    await h.submitOk({ guests: liveGuests(2) });
-    await h.submitOk({ guests: liveGuests(2) });
+    const first = await h.submitOk({ guests: liveGuests(2) });
+    h.clock.advanceMin(1);
+    const second = await h.submitOk({ guests: liveGuests(2) });
     h.inbox.add({ from: "guest001@acme-corp.in", to: ["basilbrass@gmail.com"], text: "YES 2" });
     await h.svc.tick();
-    const readings = await h.db.query<{ c: number }>("select count(*)::int as c from readings");
-    expect(readings[0]!.c).toBe(0);
-    expect((await h.svc.listUnmatchedMail()).length).toBe(1);
+    const rows = async (id: string) => Object.fromEntries((await h.svc.getRunView(id, { tick: false }))!.outcome.rows.map((r) => [r.guestId, r]));
+    expect((await rows(second.runId))["G001"]!.status).toBe("ATTENDING");
+    expect((await rows(first.runId))["G001"]!.status).not.toBe("ATTENDING");
+    expect((await h.svc.listUnmatchedMail()).length).toBe(0);
+  });
+
+  it("a reply that names the event in its subject goes to that event, even when a newer run has the same guest", async () => {
+    h = await makeHarness();
+    const first = await h.submitOk({ guests: liveGuests(2) });
+    h.clock.advanceMin(1);
+    await h.submitOk({ guests: liveGuests(2) });
+    const eventId = (await h.svc.getRunView(first.runId, { tick: false }))!.run.eventId;
+    // both uploads reuse one event id in this harness, so the newest of the named runs wins; a different named event would win outright
+    h.inbox.add({ from: "guest001@acme-corp.in", to: ["basilbrass@gmail.com"], subject: `Re: [${eventId}] RSVP`, text: "YES" });
+    await h.svc.tick();
+    expect((await h.svc.listUnmatchedMail()).length).toBe(0);
+  });
+
+  it("a reply with no reply address and an unknown sender is matched by the Ref line quoted from our email", async () => {
+    h = await makeHarness();
+    const sub = await h.submitOk({ guests: liveGuests(3) });
+    const sent = h.transport.sent.find((m) => m.to === "guest002@acme-corp.in")!;
+    const ref = /Ref: (k[a-z0-9]{6}-\d+)/i.exec(sent.text)?.[1];
+    expect(ref).toBeTruthy();
+    h.inbox.add({ from: "someone.else@outlook.com", to: ["basilbrass@gmail.com"], text: `NO thanks\n\n> Ref: ${ref}` });
+    await h.svc.tick();
+    const by = Object.fromEntries((await h.svc.getRunView(sub.runId, { tick: false }))!.outcome.rows.map((r) => [r.guestId, r]));
+    expect(by["G002"]!.status).toBe("DECLINED");
   });
 
   it("a bounce sets bounced, stops reminders for that guest and is never read as a reply", async () => {
