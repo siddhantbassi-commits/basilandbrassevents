@@ -15,6 +15,8 @@ const OUT_DIR = path.join(process.cwd(), "docs", "demo");
 const W = 1600;
 const H = 900;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const T0 = Date.now();
+const mark = (label: string) => console.log(`${((Date.now() - T0) / 1000).toFixed(1).padStart(6)}s  ${label}`);
 const stamp = Date.now().toString(36).slice(-4).toUpperCase();
 
 // ---------------------------------------------------------------- overlay (captions, cursor, ripples): recording only
@@ -26,9 +28,9 @@ const OVERLAY = `
   Object.defineProperty(navigator, "webdriver", { get: () => false }); // let the site's own curtain intro play
   const css = document.createElement("style");
   css.textContent = \`
-    #__cap{position:fixed;left:50%;bottom:34px;transform:translate(-50%,16px);z-index:2147483647;max-width:min(1180px,92vw);
+    #__cap{position:fixed;left:50%;bottom:34px;transform:translate(-50%,16px);z-index:2147483647;max-width:min(1440px,94vw);
       padding:14px 26px;border-radius:16px;background:rgba(36,8,16,.93);border:1.5px solid #c9a24b;color:#f6efe0;
-      font:600 26px/1.3 Georgia,'Times New Roman',serif;letter-spacing:.01em;text-align:center;opacity:0;pointer-events:none;
+      font:600 25px/1.3 Georgia,'Times New Roman',serif;letter-spacing:.01em;text-align:center;opacity:0;pointer-events:none;
       box-shadow:0 14px 40px rgba(0,0,0,.5);transition:opacity .35s ease,transform .35s ease}
     #__cap small{display:block;margin-top:4px;font:500 16px/1.3 Arial,Helvetica,sans-serif;color:#e6c978;letter-spacing:.06em;text-transform:uppercase}
     #__cap.on{opacity:1;transform:translate(-50%,0)}
@@ -69,7 +71,12 @@ async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
   throw last;
 }
 
+async function go(page: Page, url: string) {
+  await withRetry(() => page.goto(url, { waitUntil: "domcontentloaded", timeout: 25_000 }), 4);
+}
+
 async function cap(page: Page, text: string, sub?: string, top = false) {
+  mark(`caption: ${text}`);
   await page.evaluate(([t, s, tp]) => (window as unknown as { __cap?: (t: string, s?: string, top?: boolean) => void }).__cap?.(t, s, tp), [text, sub, top] as [string, string | undefined, boolean]).catch(() => undefined);
 }
 async function capOff(page: Page) {
@@ -140,7 +147,7 @@ async function main() {
   const rosterBytes = await buildRosterXlsx({
     guests: GUESTS,
     event: {
-      event_id: `EV-${stamp}`, event_name: "Annual Client Dinner", venue_capacity: 14, host_email: "host@example.com",
+      event_id: `EV-${stamp}`, event_name: "Annual Client Dinner", venue_capacity: 10, host_email: "host@example.com",
       reminder_gap_minutes: 15, rsvp_window_minutes: 45,
     },
     // the optional "when and where" columns of the Event sheet
@@ -174,7 +181,7 @@ async function main() {
   await sleep(2400);
 
   // ---- 1. the site opens signed out; the curtain draws back
-  await page.goto(BASE + "/", { waitUntil: "domcontentloaded" });
+  await go(page, BASE + "/");
   await sleep(300);
   await cap(page, "Open to anyone, no sign-in", BASE.replace("https://", ""));
   await sleep(2700);
@@ -206,16 +213,13 @@ async function main() {
     throw new Error("The roster check never completed");
   }
   await sleep(2100);
-  const adv = page.getByText(/^advanced$|mail mode/i).first();
-  if (await adv.isVisible().catch(() => false)) await adv.click().catch(() => undefined);
-  const sandboxRadio = page.getByRole("radio", { name: /sandbox/i }).first();
-  const sandboxLabel = page.getByLabel(/sandbox/i).first();
-  if (await sandboxRadio.isVisible().catch(() => false)) await sandboxRadio.check({ force: true }).catch(() => undefined);
-  else if (await sandboxLabel.isVisible().catch(() => false)) await sandboxLabel.check({ force: true }).catch(() => undefined);
+  await page.locator("details > summary").filter({ hasText: /advanced/i }).first().click().catch(() => undefined);
+  await page.locator('input[type="radio"][value="sandbox"]').first().check({ force: true }).catch(() => undefined);
   await cap(page, "Every guest gets one invitation, then at most two reminders");
   const send = page.getByRole("button", { name: /send invitations/i });
   await glide(page, send, { click: true });
   await page.waitForURL(/\/events\//, { timeout: 30_000 });
+  mark("event page open");
   const runId = page.url().split("/events/")[1]!.split(/[?#]/)[0]!;
 
   // ---- 3. the stage: a chair for every seat, replies arrive in guests' own words
@@ -236,7 +240,7 @@ async function main() {
   const mine = msgs.messages.find((m) => m.guestId === "G011" && m.kind === "INITIAL");
   const link = mine?.body.match(/https?:\/\/\S+\/rsvp\/[A-Za-z0-9_.-]+/)?.[0];
   if (link) {
-    await page.goto(link, { waitUntil: "domcontentloaded" });
+    await go(page, link);
     await sleep(400);
     await cap(page, "Or answer on a one-minute web form", "A personal link in every invitation");
     await sleep(1300);
@@ -249,7 +253,7 @@ async function main() {
     const submit = page.getByRole("button", { name: /send|submit|confirm/i }).first();
     await glide(page, submit, { click: true });
     await sleep(1500);
-    await page.goto(`${BASE}/events/${runId}`, { waitUntil: "domcontentloaded" });
+    await go(page, `${BASE}/events/${runId}`);
     await sleep(600);
   }
 
@@ -263,6 +267,7 @@ async function main() {
   await glide(page, finalBlock, { steps: 22 }).catch(() => undefined);
   await sleep(2000);
 
+  try {
   // ---- 6. quick tour: mail room, check-in, client view, needs-you
   const tab = (re: RegExp) => page.getByRole("tab", { name: re }).first();
   if (await tab(/mail/i).isVisible().catch(() => false)) {
@@ -277,13 +282,17 @@ async function main() {
   }
   const share = await (await withRetry(() => api.post(`${BASE}/api/events/${runId}/share`, { timeout: 45_000 })).catch(() => null))?.json().catch(() => null) as { url?: string } | null;
   if (share?.url) {
-    await page.goto(share.url, { waitUntil: "domcontentloaded" });
+    await go(page, share.url);
     await cap(page, "Share a read-only view with your client", "First names only. No emails.");
     await sleep(2500);
   }
-  await page.goto(BASE + "/needs-you", { waitUntil: "domcontentloaded" });
+  await go(page, BASE + "/needs-you");
   await cap(page, "One inbox for everything that needs a person");
   await sleep(2000);
+
+  } catch (e) {
+    console.log("tour step skipped:", String(e).slice(0, 120));
+  }
 
   // ---- 7. end card
   await capOff(page);
