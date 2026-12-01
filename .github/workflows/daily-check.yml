@@ -1,0 +1,101 @@
+name: Daily live check
+
+# Runs once a day against the deployed site until the end date below (the marking period), then does nothing.
+# Safe by design: it never uploads a roster that creates a run and never sends an email. It checks that the site is up,
+# the database, AI and mail are healthy, the deployed commit is the latest main, the worker accepts its secret, the
+# repository is public, and that every bad-file case is still rejected with a clear error (the "health" and
+# "exceptions" groups of scripts/grader-sim.ts). A failed run makes GitHub email the repository owner.
+on:
+  schedule:
+    - cron: "30 3 * * *" # 09:00 India time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-check
+  cancel-in-progress: false
+
+env:
+  SITE: https://basilandbrassevents.vercel.app
+  REPO: siddhantbassi-commits/basilandbrassevents
+  END_DATE: "2026-12-11"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Stop after the end date
+        id: gate
+        run: |
+          today=$(date -u +%F)
+          if [[ "$today" > "$END_DATE" ]]; then
+            echo "Past ${END_DATE}: the daily check is finished."
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.active == 'true'
+        with:
+          fetch-depth: 0
+
+      - name: Site, health, commit and repository
+        if: steps.gate.outputs.active == 'true'
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -u
+          fail=0
+          note() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          bad() { note "FAIL: $1"; fail=1; }
+          note "## Daily live check, $(date -u +'%Y-%m-%d %H:%M') UTC"
+
+          code=$(curl -sS -o /dev/null -w "%{http_code} %{time_total}" --max-time 30 --retry 2 --retry-delay 5 "$SITE/" || echo "000 0")
+          [ "${code%% *}" = "200" ] && note "OK: home page 200 in ${code##* }s" || bad "home page returned ${code}"
+
+          curl -sS --max-time 30 --retry 2 --retry-delay 5 "$SITE/api/health" -o health.json || echo '{}' > health.json
+          cat health.json; echo
+          jq -e '.ok == true and .db == true and .ai == true' health.json >/dev/null && note "OK: health ok, database and AI up" || bad "health check not ok"
+          jq -e '.mail.smtp == true and .mail.imap == true and .mail.mode == "live"' health.json >/dev/null && note "OK: live mail, SMTP and IMAP connected" || bad "mail is not live or not connected"
+
+          live=$(jq -r '.commit // ""' health.json)
+          # The deployed commit must be on main (a workflow-only commit is not built, so it may be older than main's tip).
+          if [ -n "$live" ] && git merge-base --is-ancestor "$live" "$GITHUB_SHA" 2>/dev/null; then note "OK: deployed commit ${live:0:7} is on main"; else bad "deployed commit '${live:0:7}' is not on main ${GITHUB_SHA:0:7}"; fi
+
+          code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 90 -X POST -H "x-cron-secret: ${CRON_SECRET}" "$SITE/api/worker/tick" || echo 000)
+          [ "$code" = "200" ] && note "OK: worker tick accepted" || bad "worker tick returned HTTP ${code}"
+
+          code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 20 "https://api.github.com/repos/${REPO}" || echo 000)
+          [ "$code" = "200" ] && note "OK: GitHub repository is public" || bad "repository not publicly readable (HTTP ${code})"
+
+          exit $fail
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.active == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        if: steps.gate.outputs.active == 'true'
+        run: npm ci
+
+      - name: Marker checks (health and the bad-file cases)
+        if: steps.gate.outputs.active == 'true'
+        env:
+          BASE_URL: ${{ env.SITE }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          # Only read-only cases: they create no run and send nothing, so they can never disturb a grader's data.
+          # (E83 to E90 use a shared run and X cases upload valid files, so they are left out on purpose.)
+          fail=0
+          npx tsx scripts/grader-sim.ts --only health 2>&1 | tee sim.log || fail=1
+          for f in E0 E1 E2 E3 E6 E7 E80 E81 E82 E91 E92 E93; do
+            npx tsx scripts/grader-sim.ts --only exceptions --filter "$f" --concurrency 3 2>&1 | tee -a sim.log || fail=1
+          done
+          { echo; echo '```'; grep -E " passed," sim.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $fail
