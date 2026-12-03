@@ -69,7 +69,7 @@ jobs:
           code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 90 -X POST -H "x-cron-secret: ${CRON_SECRET}" "$SITE/api/worker/tick" || echo 000)
           [ "$code" = "200" ] && note "OK: worker tick accepted" || bad "worker tick returned HTTP ${code}"
 
-          code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 20 "https://api.github.com/repos/${REPO}" || echo 000)
+          code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 20 --retry 2 --retry-delay 5 "https://github.com/${REPO}" || echo 000)
           [ "$code" = "200" ] && note "OK: GitHub repository is public" || bad "repository not publicly readable (HTTP ${code})"
 
           exit $fail
